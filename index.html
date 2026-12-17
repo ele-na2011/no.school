@@ -11,28 +11,59 @@
     </head>
     <body>
         <main class = "appLayout">
-            <div class = "clockHolder">
-            <h2 id = "dateElement"></h2>
-            <h2 id = "timeElement"></h2>
+            <div class="clockHolder">
+    <!-- Carousel Header / Toggle -->
+    <div class="carouselHeader">
+        <button type="button" class="carouselTab active" data-slide="0">Timer</button>
+        <button type="button" class="carouselTab" data-slide="1">Courses &amp; Grades</button>
+    </div>
 
-            <div class = "modeButtons" role = "group" aria-label = "Timer mode">
-                <button class = "modeButton active" data-mode = "focus" type = "button" id="focusButton">Focus</button>
-                <button class = "modeButton" data-mode = "shortBreak" type = "button" id="shortButton">Short break</button>
-                <button class = "modeButton" data-mode = "longBreak" type = "button" id="longButton">Long break</button>
+    <div class="carouselViewport" id="carouselViewport">
+        <!-- SLIDE 1: Your existing Pomodoro Timer -->
+        <div class="carouselSlide">
+            <h2 id="dateElement"></h2>
+            <h2 id="timeElement"></h2>
+
+            <div class="modeButtons" role="group" aria-label="Timer mode">
+                <button class="modeButton active" data-mode="focus" type="button" id="focusButton">Focus</button>
+                <button class="modeButton" data-mode="shortBreak" type="button" id="shortButton">Short break</button>
+                <button class="modeButton" data-mode="longBreak" type="button" id="longButton">Long break</button>
             </div>
-            <h1 id = "countdownTimer" aria-live = "polite">25:00</h1>
-            <div class = "progressTrack" aria-hidden = "true">
-                <div id = "progressBar" class = "progressBar"></div>
+            <h1 id="countdownTimer" aria-live="polite">25:00</h1>
+            <div class="progressTrack" aria-hidden="true">
+                <div id="progressBar" class="progressBar"></div>
             </div>
-            <p id = "timerStatus" class = "timerStatus">Ready to focus</p>
-            <div class = "timerActions">
-                <button id = "bigButton" type = "button">Start</button>
-                <button id = "resetButton" type = "button">Reset</button>
+            <p id="timerStatus" class="timerStatus">Ready to focus</p>
+            <div class="timerActions">
+                <button id="bigButton" type="button">Start</button>
+                <button id="resetButton" type="button">Reset</button>
             </div>
-            <p id = "sessionCount" class = "sessionCount">0 focus sessions completed</p>
-            <p>&copy; 2026 <a href = "https://elenayang.ca" target = "_blank" rel = "noopener noreferrer">Elena Yang</a>. All rights reserved.</p>
-        <p>Find the github repository <a href = "https://github.com/ele-na2011/pomodoro-timer" target = "_blank" rel = "noopener noreferrer">here</a>.</p>
+            <p id="sessionCount" class="sessionCount">0 focus sessions completed</p>
+            <p>&copy; 2026 <a href="https://elenayang.ca" target="_blank" rel="noopener noreferrer">Elena Yang</a>. All rights reserved.</p>
+            <p>Find the github repository <a href="https://github.com" target="_blank" rel="noopener noreferrer">here</a>.</p>
         </div>
+
+        <!-- SLIDE 2: Course & Self-Study Grade Tracker -->
+        <div class="carouselSlide gradeSlide">
+            <div class="gradeHeaderRow">
+                <h2>Courses &amp; Self-Study</h2>
+                <button type="button" id="openAddCourseBtn" class="miniPurpleBtn">+ Course</button>
+            </div>
+
+            <!-- Add Course Form (Hidden by default) -->
+            <form id="addCourseForm" class="inlineForm" hidden>
+                <input type="text" id="courseNameInput" placeholder="Course name (e.g. IB Math / AP Chem)" required>
+                <label class="selfStudyCheck">
+                    <input type="checkbox" id="isSelfStudyInput"> Self-study
+                </label>
+                <button type="submit" class="miniPurpleBtn">Add</button>
+            </form>
+
+            <div id="coursesContainer" class="coursesContainer"></div>
+        </div>
+    </div>
+</div>
+
 
             <div class = "dashboardControls">
             <div class = "dashboardTop">
@@ -154,8 +185,41 @@
             </div>
             </div>
 
-            <iframe class="spotifyPlaylist" data-testid="embed-iframe" style="border-radius:12px" src="https://open.spotify.com/embed/playlist/1D2th3oVuAzVAab2eCA07Q?utm_source=generator&si=208a4872b9774cd8" width="100%" height="352" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+                <div class="todoList">
+    <div class="todo-header">
+        <h2>To-Do</h2>
+        <div class="todo-header-right">
+            <span id="daily-study-total" class="study-badge" title="Total studied today">0h 00m</span>
+            <div class="notif-wrapper">
+               <button type="button" id="notif-btn" class="notif-btn" aria-label="Notifications">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+    </svg>
+    <span id="notif-dot" class="notif-dot" hidden></span>
+</button>
 
+                <div id="notif-dropdown" class="notif-dropdown" hidden>
+                    <p class="notif-empty">No nudges yet!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="block-list"></div>
+</div>
+<div class="friendsCard">
+    <div class="friendsHeader">
+        <h2>Friends</h2>
+        <span class="comingSoonBadge">Coming Soon</span>
+    </div>
+    <div class="friendsPlaceholder">
+        <input type="text" placeholder="Add friend by username..." disabled>
+        <p class="friendsEmptyText">Study together, share streaks, and send nudges soon!</p>
+    </div>
+</div>
+
+                </div>
+                </div>
             </div>
             </div>
         </main>

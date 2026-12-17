@@ -216,6 +216,8 @@ button {
     width: min(100%, 340px);
     flex: 0 1 340px;
     max-height: 100%;
+    padding-right: 8px; /* Prevents the 6px pill shadow from hitting the container edge */
+    box-sizing: border-box;
 }
 
 .dashboardTop {
@@ -303,10 +305,26 @@ button {
     transform: translateY(-1px);
 }
 
-.spotifyPlaylist {
-    display: block;
+
+/* Container */
+.todoList {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
     max-width: 100%;
+    min-height: 180px;
+    max-height: 260px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
     box-sizing: border-box;
+    text-align: left;
+    background-color: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 10px;
+    color: #5b2c83;
+    text-shadow: none;
+    padding: 0.8rem 1rem;
     box-shadow:
         1px 1px 0 #2b2a2a,
         2px 2px 0 #2b2a2a,
@@ -315,6 +333,188 @@ button {
         5px 5px 0 #2b2a2a,
         6px 6px 0 #2b2a2a,
         7px 7px 10px rgba(0, 0, 0, 0.3);
+}
+
+.todoList h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.15rem;
+    text-shadow: 1px 1px 0 #2b2a2a;
+}
+
+.todoList #block-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: 100%;
+}
+
+/* Row */
+.todoList .block-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.35rem;
+    border-radius: 6px;
+    width: 100%;
+    box-sizing: border-box;
+    transition: background-color 0.2s ease;
+}
+
+.todoList .block-row.is-active {
+    background-color: rgba(123, 77, 181, 0.16);
+}
+
+/* Circular Checkbox (Locked dimensions so global button rules can't squash it) */
+.todoList button.checkbox {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    max-width: 16px;
+    max-height: 16px;
+    padding: 0;
+    margin: 0;
+    border-radius: 50%;
+    border: 1.5px solid #5b2c83;
+    background: rgba(255, 255, 255, 0.65);
+    box-shadow: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.todoList .block-row.completed button.checkbox {
+    background-color: #7b4db5;
+    border-color: #7b4db5;
+}
+
+.todoList .block-row.completed button.checkbox::after {
+    content: "✓";
+    color: #ffffff;
+    font-size: 0.65rem;
+    font-weight: bold;
+    line-height: 1;
+}
+
+/* Seamless Borderless Text Input */
+.todoList input.block-input {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: none;
+    outline: none;
+    box-shadow: none;
+    background: transparent;
+    padding: 2px 0;
+    margin: 0;
+    font-family: "Pixelify Sans", sans-serif;
+    font-size: 0.88rem;
+    color: #5b2c83;
+    caret-color: #7b4db5;
+}
+
+.todoList input.block-input:focus {
+    outline: none;
+    border: none;
+    box-shadow: none;
+}
+
+.todoList input.block-input::placeholder {
+    color: rgba(91, 44, 131, 0.45);
+}
+
+.todoList .block-row.completed input.block-input {
+    text-decoration: line-through;
+    color: rgba(91, 44, 131, 0.45);
+}
+
+/* Heading State */
+.todoList .block-row.is-heading {
+    margin-top: 0.35rem;
+}
+
+.todoList .block-row.is-heading input.block-input {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #5b2c83;
+}
+
+/* Eye Button */
+.todoList button.privacy-eye-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    background: none;
+    border: none;
+    box-shadow: none;
+    padding: 2px;
+    margin: 0;
+    color: #5b2c83;
+    opacity: 0.65;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.todoList button.privacy-eye-btn:hover,
+.todoList .block-row.is-private button.privacy-eye-btn {
+    opacity: 1;
+}
+
+.todoList .block-row.is-private input.block-input:not(:focus) {
+    filter: blur(3px);
+}
+
+.todoList .block-row.is-private:hover input.block-input {
+    filter: none;
+}
+
+/* Working-On-Task Pill Switch */
+.todoList .active-toggle {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    flex-shrink: 0;
+}
+
+.todoList .active-toggle input {
+    display: none;
+}
+
+.todoList .toggle-track {
+    width: 28px;
+    height: 15px;
+    background-color: rgba(91, 44, 131, 0.25);
+    border-radius: 999px;
+    position: relative;
+    transition: background-color 0.2s ease;
+}
+
+.todoList .toggle-thumb {
+    width: 11px;
+    height: 11px;
+    background-color: #ffffff;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.2s ease;
+}
+
+.todoList .active-toggle input:checked + .toggle-track {
+    background-color: #7b4db5;
+}
+
+.todoList .active-toggle input:checked + .toggle-track .toggle-thumb {
+    transform: translateX(13px);
 }
 
 .windowCloseButton {
@@ -585,4 +785,406 @@ input[type="range"] {
 
 .customMenu {
     max-height: calc(100dvh - 2rem);
+}
+
+.todo-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+.todo-header h2 {
+    margin: 0;
+}
+
+.todo-header-right {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.study-badge {
+    background: rgba(91, 44, 131, 0.14);
+    border: 1px solid rgba(91, 44, 131, 0.3);
+    border-radius: 999px;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #5b2c83;
+}
+
+.notif-wrapper {
+    position: relative;
+}
+
+.todoList button.notif-btn {
+    appearance: none;
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(91, 44, 131, 0.3);
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    font-size: 0.75rem;
+    cursor: pointer;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.notif-dot {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: 7px;
+    height: 7px;
+    background: #ef4444;
+    border-radius: 50%;
+}
+
+.notif-dropdown {
+    position: absolute;
+    right: 0;
+    top: 28px;
+    width: 210px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(91, 44, 131, 0.35);
+    border-radius: 8px;
+    padding: 0.5rem;
+    box-shadow: 3px 3px 0 #2b2a2a;
+    z-index: 10;
+    font-size: 0.75rem;
+}
+
+.notif-dropdown[hidden] {
+    display: none;
+}
+
+.notif-item {
+    padding: 0.35rem 0.25rem;
+    border-bottom: 1px solid rgba(91, 44, 131, 0.15);
+}
+
+.notif-item:last-child {
+    border-bottom: none;
+}
+
+/* --- CAROUSEL --- */
+.carouselHeader {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.carouselTab {
+    background: rgba(255, 255, 255, 0.5);
+    color: #5b2c83;
+    border: 1px solid rgba(91, 44, 131, 0.35);
+    border-radius: 999px;
+    padding: 0.25rem 0.85rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.carouselTab.active,
+.carouselTab:hover {
+    background: #5b2c83;
+    color: #fff;
+}
+
+.carouselViewport {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none; /* Firefox */
+    flex: 1;
+    min-height: 0;
+}
+
+.carouselViewport::-webkit-scrollbar {
+    display: none; /* Chrome/Safari */
+}
+
+.carouselSlide {
+    flex: 0 0 100%;
+    width: 100%;
+    scroll-snap-align: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    padding: 0 4px;
+}
+
+/* --- COURSE & GRADE TRACKER --- */
+.gradeSlide {
+    text-align: left;
+}
+
+.gradeHeaderRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.65rem;
+}
+
+.gradeHeaderRow h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    text-shadow: 1px 1px 0 #2b2a2a;
+}
+
+.miniPurpleBtn {
+    background: #7b4db5;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 #2b2a2a;
+}
+
+.miniPurpleBtn:hover {
+    background: #5b2c83;
+}
+
+.inlineForm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.65);
+    padding: 0.5rem;
+    border-radius: 8px;
+    border: 1px solid rgba(91, 44, 131, 0.3);
+    margin-bottom: 0.75rem;
+}
+
+.inlineForm[hidden] {
+    display: none;
+}
+
+.inlineForm input[type="text"],
+.inlineForm input[type="number"],
+.inlineForm input[type="date"] {
+    font-family: inherit;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.4rem;
+    border: 1px solid rgba(91, 44, 131, 0.35);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.9);
+    color: #5b2c83;
+}
+
+.inlineForm input[type="text"] {
+    flex: 1 1 140px;
+}
+
+.selfStudyCheck {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.coursesContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-bottom: 0.5rem;
+}
+
+.courseBlock {
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(91, 44, 131, 0.3);
+    border-radius: 8px;
+    padding: 0.6rem;
+}
+
+.courseTopBar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+    flex-wrap: wrap;
+}
+
+.courseTitle {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.selfStudyTag {
+    background: #5b2c83;
+    color: #fff;
+    font-size: 0.62rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+}
+
+.courseAvgBadge {
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: rgba(123, 77, 181, 0.18);
+    padding: 0.1rem 0.45rem;
+    border-radius: 4px;
+}
+
+.courseMiniTrack {
+    flex: 1;
+    min-width: 60px;
+    height: 7px;
+    background: rgba(91, 44, 131, 0.18);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.courseMiniFill {
+    height: 100%;
+    background: #7b4db5;
+    transition: width 0.3s ease;
+}
+
+.deleteCourseBtn {
+    background: none;
+    border: none;
+    color: #5b2c83;
+    font-size: 0.85rem;
+    cursor: pointer;
+    opacity: 0.6;
+    padding: 0 4px;
+}
+
+.deleteCourseBtn:hover {
+    opacity: 1;
+    color: #dc2626;
+}
+
+/* Exemplar-inspired Table */
+.gradeTable {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.74rem;
+    background: rgba(255, 255, 255, 0.75);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.gradeTable th,
+.gradeTable td {
+    border: 1px solid rgba(91, 44, 131, 0.35);
+    padding: 0.35rem 0.45rem;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.gradeTable th {
+    background: rgba(123, 77, 181, 0.25);
+    color: #5b2c83;
+    font-weight: 700;
+}
+
+.statusPill {
+    border: none;
+    border-radius: 999px;
+    padding: 0.15rem 0.45rem;
+    font-family: inherit;
+    font-size: 0.68rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.statusPill.done {
+    background: #bbf7d0;
+    color: #166534;
+}
+
+.statusPill.todo {
+    background: #fef08a;
+    color: #854d0e;
+}
+
+.addItemRowBtn {
+    margin-top: 0.4rem;
+    background: transparent;
+    border: 1px dashed rgba(91, 44, 131, 0.45);
+    color: #5b2c83;
+    border-radius: 4px;
+    width: 100%;
+    padding: 0.22rem;
+    font-size: 0.72rem;
+    cursor: pointer;
+}
+
+.addItemRowBtn:hover {
+    background: rgba(123, 77, 181, 0.12);
+}
+
+/* --- FRIENDS PLACEHOLDER CARD --- */
+.friendsCard {
+    width: 100%;
+    box-sizing: border-box;
+    text-align: left;
+    background-color: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 10px;
+    color: #5b2c83;
+    padding: 0.75rem 1rem;
+    box-shadow:
+        1px 1px 0 #2b2a2a,
+        2px 2px 0 #2b2a2a,
+        3px 3px 0 #2b2a2a,
+        4px 4px 0 #2b2a2a,
+        5px 5px 0 #2b2a2a,
+        6px 6px 0 #2b2a2a,
+        7px 7px 10px rgba(0, 0, 0, 0.3);
+}
+
+.friendsHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.45rem;
+}
+
+.friendsHeader h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    text-shadow: 1px 1px 0 #2b2a2a;
+}
+
+.comingSoonBadge {
+    background: rgba(123, 77, 181, 0.2);
+    border: 1px solid rgba(91, 44, 131, 0.35);
+    border-radius: 999px;
+    padding: 0.12rem 0.5rem;
+    font-size: 0.65rem;
+    font-weight: 700;
+}
+
+.friendsPlaceholder input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.35rem 0.5rem;
+    border-radius: 6px;
+    border: 1px dashed rgba(91, 44, 131, 0.4);
+    background: rgba(255, 255, 255, 0.45);
+    font-family: inherit;
+    font-size: 0.78rem;
+    color: #5b2c83;
+    cursor: not-allowed;
+}
+
+.friendsEmptyText {
+    margin: 0.4rem 0 0;
+    font-size: 0.72rem;
+    opacity: 0.75;
 }

@@ -1,11 +1,11 @@
 # pomodoro-timer
 
-this is a pomodoro that has all the features a pomodoro timer should have! 
+this is a study hub for me (and maybe my friends!)
 
 ## features:
-+ customizable timer (adjust the length yourself)
-+ metal pipe sound when timer runs out
-+ background sounds
++ customizable pomodoro timer (adjust the length yourself)
++ to-do list 
++ background study sounds
     + white noise
     + brown noise
     + pink noise
@@ -21,7 +21,6 @@ this is a pomodoro that has all the features a pomodoro timer should have!
 + time and date shown
 + daily fact (api: https://uselessfacts.jsph.pl/api/v2/facts/today)
 + stats over time (sessions per day, etc.)
-+ embedded spotify playlist
 
 ## future updates:
 + color scheme to change with background
@@ -32,7 +31,7 @@ this is a pomodoro that has all the features a pomodoro timer should have!
 + animations (maybe even pets)
 
 ## update timeline:
-+ v1: Sept 6, 2026
++ v1 pomodoro: Sept 6, 2026
 
 ## stack:
 this was made with html/css and javascript
