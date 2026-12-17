@@ -15,7 +15,8 @@
     <!-- Carousel Header / Toggle -->
     <div class="carouselHeader">
         <button type="button" class="carouselTab active" data-slide="0">Timer</button>
-        <button type="button" class="carouselTab" data-slide="1">Courses &amp; Grades</button>
+        <button type="button" class="carouselTab" data-slide="1">Grades</button>
+        <button type="button" class="carouselTab" data-slide="2">Timelapse</button>    
     </div>
 
     <div class="carouselViewport" id="carouselViewport">
@@ -61,6 +62,65 @@
 
             <div id="coursesContainer" class="coursesContainer"></div>
         </div>
+
+        <div class="carouselSlide timelapseSlide">
+            <div class="timelapseHeaderRow">
+                <div>
+                    <h2>Study Timelapse</h2>
+                    <p class="timelapseSub">Record your study sessions.</p>
+                </div>   
+                <div class="totalLapsedBadge">
+                    <span id="totalLapsedDisplay">0h 00m</span>
+                    <small>time lapsed</small>
+                </div>
+                 
+            </div>
+            <div class="timelapseActions">
+                <label class="sr-only" for="timelapseMethodSelect">Recording method</label>
+                <select id="timelapseMethodSelect" class="miniPurpleBtn">
+                    <option value="">Record using...</option>
+                    <option value="phone">Link Phone</option>
+                    <option value="screen">Screen Record</option>
+                    <option value="webcam">Use Webcam</option>
+                </select>
+                <button type="button" id="toggleUploadBtn" class="miniPurpleBtn">Upload Lapse</button>
+            </div>
+            <div id="phoneLinkBox" class="phoneLinkBox" hidden>
+        <div class="phoneLinkTop">
+            <strong>Phone Camera Bridge</strong>
+            <span class="pairingCode" id="pairingCodeDisplay">CODE: #8492</span>
+        </div>
+        <p>Open this hub on your phone or scan/copy the link below to record a timelapse without distractions:</p>
+        <div class="linkCopyRow">
+            <input type="text" id="phoneSyncUrl" readonly>
+            <button type="button" id="copyPhoneUrlBtn" class="miniPurpleBtn">Copy</button>
+        </div>
+    </div>
+
+    <div id="timelapseRecordingPanel" class="timelapseRecordingPanel" hidden>
+        <video id="timelapseRecordingPreview" autoplay muted playsinline hidden></video>
+        <label for="timelapseRecordingTitle">Session title</label>
+        <input type="text" id="timelapseRecordingTitle" placeholder="Study session">
+        <div class="timelapseRecordingActions">
+            <button type="button" id="startTimelapseRecordingBtn" class="miniPurpleBtn">Start Recording</button>
+            <button type="button" id="stopTimelapseRecordingBtn" class="miniPurpleBtn" disabled>Stop &amp; Save</button>
+        </div>
+        <p id="timelapseRecordingStatus" role="status" aria-live="polite">Recording is saved in this browser's timelapse gallery.</p>
+    </div>
+
+    <!-- Upload Timelapse Form (Hidden by default) -->
+    <form id="uploadTimelapseForm" class="inlineForm" hidden>
+        <input type="text" id="tlTitleInput" placeholder="Session title (e.g. Bio Notes)" required>
+        <input type="number" id="tlMinutesInput" placeholder="Mins studied" min="1" max="600" style="width: 90px;" required>
+        <input type="file" id="tlVideoInput" accept="video/*" required>
+        <button type="submit" class="miniPurpleBtn">Save Clip</button>
+    </form>
+
+    <!-- Video Collection Grid -->
+    <div id="timelapseGallery" class="timelapseGallery"></div>
+        </div>
+       
+
     </div>
 </div>
 

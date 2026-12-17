@@ -578,17 +578,53 @@ loadState();
 const carouselViewport = document.getElementById('carouselViewport');
 const carouselTabs = document.querySelectorAll('.carouselTab');
 
+function goToCarouselSlide(slideIndex) {
+    const targetIndex = Math.max(0, Math.min(carouselTabs.length - 1, slideIndex));
+    carouselViewport.scrollTo({
+        left: targetIndex * carouselViewport.clientWidth,
+        behavior: 'smooth'
+    });
+}
+
 carouselTabs.forEach((tab) => {
     tab.addEventListener('click', () => {
-        const slideIndex = Number(tab.dataset.slide);
-        carouselViewport.scrollTo({
-            left: slideIndex * carouselViewport.clientWidth,
-            behavior: 'smooth'
-        });
+        goToCarouselSlide(Number(tab.dataset.slide));
     });
 });
 
-// Sync active pill button when swiping horizontally on trackpad
+let touchStart = null;
+
+carouselViewport.addEventListener('touchstart', (event) => {
+    if (event.touches.length !== 1) {
+        touchStart = null;
+        return;
+    }
+
+    touchStart = {
+        x: event.touches[0].clientX,
+        y: event.touches[0].clientY
+    };
+}, { passive: true });
+
+carouselViewport.addEventListener('touchend', (event) => {
+    if (!touchStart) return;
+
+    const touch = event.changedTouches[0];
+    const deltaX = touch.clientX - touchStart.x;
+    const deltaY = touch.clientY - touchStart.y;
+    touchStart = null;
+
+    if (Math.abs(deltaX) < 50 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+
+    const activeIndex = Math.round(carouselViewport.scrollLeft / carouselViewport.clientWidth);
+    goToCarouselSlide(activeIndex + (deltaX < 0 ? 1 : -1));
+}, { passive: true });
+
+carouselViewport.addEventListener('touchcancel', () => {
+    touchStart = null;
+}, { passive: true });
+
+// Sync active tab with the visible slide
 carouselViewport.addEventListener('scroll', () => {
     const activeIndex = Math.round(carouselViewport.scrollLeft / carouselViewport.clientWidth);
     carouselTabs.forEach((tab, idx) => {
@@ -809,3 +845,304 @@ addCourseForm.addEventListener('submit', (e) => {
 });
 
 renderCourses();
+
+// --- STUDY TIMELAPSE COLLECTION (IndexedDB for real video storage) ---
+const timelapseMethodSelect = document.getElementById('timelapseMethodSelect');
+const phoneLinkBox = document.getElementById('phoneLinkBox');
+const phoneSyncUrl = document.getElementById('phoneSyncUrl');
+const copyPhoneUrlBtn = document.getElementById('copyPhoneUrlBtn');
+const pairingCodeDisplay = document.getElementById('pairingCodeDisplay');
+
+const toggleUploadBtn = document.getElementById('toggleUploadBtn');
+const timelapseRecordingPanel = document.getElementById('timelapseRecordingPanel');
+const timelapseRecordingPreview = document.getElementById('timelapseRecordingPreview');
+const timelapseRecordingTitle = document.getElementById('timelapseRecordingTitle');
+const startTimelapseRecordingBtn = document.getElementById('startTimelapseRecordingBtn');
+const stopTimelapseRecordingBtn = document.getElementById('stopTimelapseRecordingBtn');
+const timelapseRecordingStatus = document.getElementById('timelapseRecordingStatus');
+const uploadTimelapseForm = document.getElementById('uploadTimelapseForm');
+const tlTitleInput = document.getElementById('tlTitleInput');
+const tlMinutesInput = document.getElementById('tlMinutesInput');
+const tlVideoInput = document.getElementById('tlVideoInput');
+const timelapseGallery = document.getElementById('timelapseGallery');
+const totalLapsedDisplay = document.getElementById('totalLapsedDisplay');
+let activeRecordingStream = null;
+let activeMediaRecorder = null;
+let recordingChunks = [];
+let recordingStartedAt = 0;
+
+// Generate or load persistent 4-digit pairing code for phone link
+let pairCode = localStorage.getItem('pomodoro_pair_code');
+if (!pairCode) {
+    pairCode = Math.floor(1000 + Math.random() * 9000);
+    localStorage.setItem('pomodoro_pair_code', pairCode);
+}
+pairingCodeDisplay.textContent = `CODE: #${pairCode}`;
+const baseUrl = window.location.href.split('?')[0];
+phoneSyncUrl.value = `${baseUrl}?pair=${pairCode}&mode=timelapse`;
+
+timelapseMethodSelect.addEventListener('change', () => {
+    const method = timelapseMethodSelect.value;
+    phoneLinkBox.hidden = method !== 'phone';
+    timelapseRecordingPanel.hidden = method !== 'screen' && method !== 'webcam';
+
+    if (method) uploadTimelapseForm.hidden = true;
+    if (timelapseRecordingPanel.hidden === false) {
+        timelapseRecordingStatus.textContent = method === 'screen'
+            ? 'Start recording, then choose a screen or window to share.'
+            : 'Start recording to allow access to your webcam.';
+    }
+});
+
+toggleUploadBtn.addEventListener('click', () => {
+    uploadTimelapseForm.hidden = !uploadTimelapseForm.hidden;
+    if (!uploadTimelapseForm.hidden) {
+        timelapseMethodSelect.value = '';
+        phoneLinkBox.hidden = true;
+        timelapseRecordingPanel.hidden = true;
+    }
+});
+
+startTimelapseRecordingBtn.addEventListener('click', startTimelapseRecording);
+stopTimelapseRecordingBtn.addEventListener('click', () => stopTimelapseRecording());
+
+copyPhoneUrlBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(phoneSyncUrl.value).then(() => {
+        copyPhoneUrlBtn.textContent = 'Copied!';
+        setTimeout(() => { copyPhoneUrlBtn.textContent = 'Copy'; }, 1800);
+    });
+});
+
+// IndexedDB setup for storing video blobs locally
+const DB_NAME = 'PomodoroTimelapseDB';
+const STORE_NAME = 'clips';
+
+function openTimelapseDB() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function getAllClips() {
+    const db = await openTimelapseDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function saveClipToDB(clip) {
+    const db = await openTimelapseDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(clip);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+async function deleteClipFromDB(id) {
+    const db = await openTimelapseDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+function formatTotalLapsed(totalMins) {
+    const hrs = Math.floor(totalMins / 60);
+    const mins = totalMins % 60;
+    return `${hrs}h ${String(mins).padStart(2, '0')}m`;
+}
+
+async function renderTimelapseCollection() {
+    const clips = await getAllClips();
+    clips.sort((a, b) => b.id - a.id);
+
+    const totalMinutes = clips.reduce((sum, c) => sum + (Number(c.minutes) || 0), 0);
+    totalLapsedDisplay.textContent = formatTotalLapsed(totalMinutes);
+
+    timelapseGallery.innerHTML = '';
+
+    if (clips.length === 0) {
+        timelapseGallery.innerHTML = `
+            <div class="timelapseEmpty">
+                No timelapses yet! Choose a recording method or click <strong>Upload Lapse</strong> to add a clip.
+            </div>
+        `;
+        return;
+    }
+
+    clips.forEach((clip) => {
+        const card = document.createElement('div');
+        card.className = 'timelapseCard';
+        const videoUrl = URL.createObjectURL(clip.videoBlob);
+
+        card.innerHTML = `
+            <video src="${videoUrl}" controls muted loop playsinline></video>
+            <div class="tlCardMeta">
+                <p class="tlCardTitle"></p>
+                <button type="button" class="deleteCourseBtn" title="Delete clip">&times;</button>
+            </div>
+            <div class="tlCardStats">
+                <span class="tlDurationTag">${clip.minutes} mins</span>
+                <span>${clip.date}</span>
+            </div>
+        `;
+        const title = card.querySelector('.tlCardTitle');
+        title.textContent = clip.title;
+        title.title = clip.title;
+
+        card.querySelector('.deleteCourseBtn').addEventListener('click', async () => {
+            await deleteClipFromDB(clip.id);
+            URL.revokeObjectURL(videoUrl);
+            renderTimelapseCollection();
+        });
+
+        timelapseGallery.appendChild(card);
+    });
+}
+
+function updateRecordingControls(isBusy, isRecording) {
+    startTimelapseRecordingBtn.disabled = isBusy;
+    stopTimelapseRecordingBtn.disabled = !isRecording;
+    timelapseMethodSelect.disabled = isBusy;
+    toggleUploadBtn.disabled = isBusy;
+}
+
+async function startTimelapseRecording() {
+    const method = timelapseMethodSelect.value;
+    const mediaDevices = navigator.mediaDevices;
+
+    if (typeof MediaRecorder === 'undefined') {
+        timelapseRecordingStatus.textContent = 'Video recording is not supported by this browser.';
+        return;
+    }
+
+    if (!mediaDevices || (method === 'screen' && !mediaDevices.getDisplayMedia) ||
+        (method === 'webcam' && !mediaDevices.getUserMedia)) {
+        timelapseRecordingStatus.textContent = 'This recording method is not supported in this browser or page context.';
+        return;
+    }
+
+    updateRecordingControls(true, false);
+    timelapseRecordingStatus.textContent = 'Waiting for recording permission...';
+
+    try {
+        activeRecordingStream = method === 'screen'
+            ? await mediaDevices.getDisplayMedia({ video: true, audio: false })
+            : await mediaDevices.getUserMedia({ video: true, audio: false });
+
+        timelapseRecordingPreview.srcObject = activeRecordingStream;
+        timelapseRecordingPreview.hidden = false;
+
+        const recorder = new MediaRecorder(activeRecordingStream);
+        activeMediaRecorder = recorder;
+        recordingChunks = [];
+        recordingStartedAt = Date.now();
+
+        recorder.addEventListener('dataavailable', (event) => {
+            if (event.data.size > 0) recordingChunks.push(event.data);
+        });
+        recorder.addEventListener('error', (event) => {
+            timelapseRecordingStatus.textContent = `Recording error: ${event.error?.message || 'Unknown recording error.'}`;
+        });
+        recorder.addEventListener('stop', async () => {
+            const elapsedMs = Date.now() - recordingStartedAt;
+            const videoBlob = new Blob(recordingChunks, { type: recorder.mimeType || 'video/webm' });
+            const recordingStream = activeRecordingStream;
+            activeRecordingStream = null;
+            activeMediaRecorder = null;
+            recordingChunks = [];
+            recordingStartedAt = 0;
+            timelapseRecordingPreview.srcObject = null;
+            timelapseRecordingPreview.hidden = true;
+            if (recordingStream) recordingStream.getTracks().forEach((track) => track.stop());
+            updateRecordingControls(true, false);
+
+            if (!videoBlob.size) {
+                updateRecordingControls(false, false);
+                timelapseRecordingStatus.textContent = 'No video was captured. Please try recording again.';
+                return;
+            }
+
+            const newClip = {
+                id: Date.now(),
+                title: timelapseRecordingTitle.value.trim() || 'Study session',
+                minutes: Math.max(1, Math.ceil(elapsedMs / 60000)),
+                date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+                videoBlob
+            };
+
+            timelapseRecordingStatus.textContent = 'Saving recording...';
+            try {
+                await saveClipToDB(newClip);
+                await renderTimelapseCollection();
+                updateRecordingControls(false, false);
+                timelapseRecordingTitle.value = '';
+                timelapseRecordingStatus.textContent = 'Recording saved to your timelapse gallery.';
+            } catch (error) {
+                updateRecordingControls(false, false);
+                timelapseRecordingStatus.textContent = `Could not save recording: ${error.message}`;
+            }
+        });
+
+        activeRecordingStream.getTracks().forEach((track) => {
+            track.addEventListener('ended', () => stopTimelapseRecording(true));
+        });
+        recorder.start(1000);
+        updateRecordingControls(true, true);
+        timelapseRecordingStatus.textContent = 'Recording in progress. Stop & Save to add the clip to your gallery.';
+    } catch (error) {
+        if (activeRecordingStream) activeRecordingStream.getTracks().forEach((track) => track.stop());
+        activeRecordingStream = null;
+        activeMediaRecorder = null;
+        timelapseRecordingPreview.srcObject = null;
+        timelapseRecordingPreview.hidden = true;
+        updateRecordingControls(false, false);
+        timelapseRecordingStatus.textContent = `Could not start recording: ${error.message}`;
+    }
+}
+
+function stopTimelapseRecording(sourceEnded = false) {
+    if (!activeMediaRecorder || activeMediaRecorder.state !== 'recording') return;
+
+    stopTimelapseRecordingBtn.disabled = true;
+    timelapseRecordingStatus.textContent = sourceEnded
+        ? 'Capture ended. Saving recording...'
+        : 'Saving recording...';
+    activeMediaRecorder.stop();
+}
+
+uploadTimelapseForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const file = tlVideoInput.files[0];
+    if (!file) return;
+
+    const newClip = {
+        id: Date.now(),
+        title: tlTitleInput.value.trim(),
+        minutes: Number(tlMinutesInput.value) || 0,
+        date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        videoBlob: file
+    };
+
+    await saveClipToDB(newClip);
+    uploadTimelapseForm.reset();
+    uploadTimelapseForm.hidden = true;
+    renderTimelapseCollection();
+});
+
+renderTimelapseCollection();
