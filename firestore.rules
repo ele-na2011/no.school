@@ -53,9 +53,10 @@ service cloud.firestore {
       allow get: if signedInWithEmail();
       allow list: if false;
       allow create, update: if signedInWithEmail()
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'email', 'photoURL'])
+        && request.resource.data.keys().hasAll(['uid', 'name', 'email', 'photoURL'])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.email == email
+        && request.resource.data.email.size() <= 254
         && request.resource.data.name is string
         && request.resource.data.photoURL is string;
       allow delete: if false;

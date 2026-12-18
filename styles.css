@@ -1871,3 +1871,35 @@ input[type="range"] {
     text-decoration: line-through;
     opacity: 0.55;
 }
+
+.selectedFriendCard {
+    cursor: pointer;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.selectedFriendCard:hover {
+    background: rgba(255, 255, 255, 0.88);
+    transform: translateY(-1px);
+}
+
+.sfBottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.sfStatusQuote {
+    margin: 0;
+}
+
+.sfOpenHint {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #7b4db5;
+    white-space: nowrap;
+}
+
+.friendProfileSlide[hidden] {
+    display: none;
+}

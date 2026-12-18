@@ -120,7 +120,7 @@
     <div id="timelapseGallery" class="timelapseGallery"></div>
         </div>
         <!-- SLIDE 4: FRIEND FULL PROFILE PROJECTION -->
-<div class="carouselSlide friendProfileSlide" id="friendProfileSlide">
+<div class="carouselSlide friendProfileSlide" id="friendProfileSlide" hidden>
     <div class="fpHeader">
         <button type="button" id="closeFriendProfileBtn" class="carouselSwitchBtn">&larr; Back</button>
         <span class="fpBadge">Study Buddy Profile</span>
@@ -154,10 +154,6 @@
         <div id="fpPublicTasks" class="fpPublicTasks">
             <p class="friendsEmptyText">No public tasks shared right now.</p>
         </div>
-    </div>
-</div>
-
-
     </div>
 </div>
 
@@ -344,7 +340,7 @@
 <div id="friendsAvatarRow" class="friendsAvatarRow"></div>
 
 <!-- Selected Friend Mini Card (Shows on click) -->
-<div id="selectedFriendCard" class="selectedFriendCard" hidden>
+<div id="selectedFriendCard" class="selectedFriendCard" hidden title="Click to project full profile">
     <div class="sfTop">
         
             <strong id="sfName">Friend</strong>
@@ -352,8 +348,10 @@
         </div>
         <button type="button" id="unfriendBtn" class="unfriendBtn" title="Unfriend">Unfriend</button>
     </div>
-    <p id="sfStatusQuote" class="sfStatusQuote">"Grinding..."</p>
-    <button type="button" id="viewFullProfileBtn" class="miniPurpleBtn" style="width: 100%;">View Full Profile &rarr;</button>
+    <div class="sfBottom">
+        <span id="sfStatusQuote" class="sfStatusQuote">Ready to lock in</span>
+        <span class="sfOpenHint">Full profile &rarr;</span>
+    </div>
 </div>
 
         </section>
