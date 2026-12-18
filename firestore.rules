@@ -30,6 +30,14 @@ service cloud.firestore {
       allow create, update: if ownsUser(uid) && validProfile(uid);
       allow delete: if ownsUser(uid);
 
+      match /appData/{dataId} {
+        allow read, write: if ownsUser(uid);
+      }
+
+      match /timelapses/{clipId} {
+        allow read, write: if ownsUser(uid);
+      }
+
       match /friends/{friendUid} {
         allow read: if ownsUser(uid);
         allow create: if signedInWithEmail()

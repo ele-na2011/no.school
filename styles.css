@@ -24,12 +24,15 @@ button {
 }
 
 .clockHolder {
+    display: flex;
+    flex-direction: column;
     width: min(90vw, 600px);
     background-color: rgba(255, 255, 255, 0.7);
     margin: 0 auto;
     padding: clamp(20px, 4vw, 40px);
     color: #5b2c83;
     max-width: 600px;
+    height: min(36rem, calc(100dvh - 2rem));
     min-height: 0;
     max-height: calc(100dvh - 2rem);
     overflow: hidden;
@@ -906,6 +909,7 @@ input[type="range"] {
     scroll-behavior: smooth;
     scrollbar-width: none; /* Firefox */
     flex: 1;
+    min-width: 0;
     min-height: 0;
 }
 
@@ -916,15 +920,12 @@ input[type="range"] {
 .carouselSlide {
     flex: 0 0 100%;
     width: 100%;
+    min-width: 0;
     scroll-snap-align: start;
     overflow-y: auto;
     overscroll-behavior: contain;
     box-sizing: border-box;
     padding: 0 4px;
-}
-
-.carouselSlide:first-child {
-    overflow-y: hidden;
 }
 
 /* --- COURSE & GRADE TRACKER --- */
@@ -1323,6 +1324,15 @@ input[type="range"] {
     opacity: 0.8;
 }
 
+.timelapseUploadStatus {
+    margin: 0.35rem 0;
+    font-size: 0.72rem;
+}
+
+.timelapseUploadStatus:empty {
+    display: none;
+}
+
 .totalLapsedBadge {
     display: flex;
     flex-direction: column;
@@ -1487,6 +1497,10 @@ input[type="range"] {
     object-fit: cover;
     border-radius: 6px;
     background: #1e1b2e;
+}
+
+.loadTimelapseBtn {
+    width: 100%;
 }
 
 .tlCardMeta {
@@ -1910,4 +1924,135 @@ input[type="range"] {
 
 .friendProfileSlide[hidden] {
     display: none;
+}
+
+@media (max-width: 760px) {
+    html {
+        overflow-x: clip;
+    }
+
+    body {
+        height: auto;
+        min-height: 100dvh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        justify-content: flex-start;
+        padding: 1rem 4vw;
+    }
+
+    .appLayout {
+        align-items: stretch;
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        overflow: visible;
+        flex-direction: column;
+    }
+
+    .clockHolder {
+        width: 100%;
+        max-width: none;
+        height: min(36rem, calc(100dvh - 2rem));
+        margin: 0;
+        padding: clamp(16px, 4vw, 24px);
+        flex: 0 0 auto;
+    }
+
+    .dashboardControls {
+        align-items: stretch;
+        width: 100%;
+        max-height: none;
+        flex: none;
+        padding-right: 0;
+    }
+
+    .dashboardTop {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .dailyFact {
+        width: 100%;
+    }
+
+    .pillControls {
+        align-items: center;
+        width: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .todoList {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .friendsCard {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .carouselHeader {
+        gap: 0.35rem;
+    }
+
+    .carouselTab {
+        flex: 1 1 0;
+        padding: 0.45rem 0.35rem;
+    }
+
+    .courseBlock {
+        overflow-x: auto;
+    }
+
+    .gradeTable {
+        min-width: 430px;
+    }
+
+    .timelapseActions {
+        flex-wrap: wrap;
+    }
+
+    .timelapseActions > * {
+        min-width: 0;
+        flex: 1 1 140px;
+    }
+
+    .timelapseGallery {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .phoneLinkTop,
+    .linkCopyRow {
+        flex-wrap: wrap;
+    }
+
+    .linkCopyRow input {
+        min-width: 0;
+    }
+
+    .statsGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .fpStatsRow {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboardButton,
+    .miniPurpleBtn,
+    .carouselTab,
+    .modeButton,
+    #bigButton,
+    #resetButton {
+        min-height: 44px;
+    }
+
+    input,
+    select,
+    textarea {
+        max-width: 100%;
+        font-size: 16px;
+    }
 }

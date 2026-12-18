@@ -2,6 +2,7 @@
 <html lang="en">
     <head>
         <title>pomodoro</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="stylesheet" href="styles.css">
         <script type="module" src="apps.js"></script>
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -105,7 +106,7 @@
                                 <button type="button" id="startTimelapseRecordingBtn" class="miniPurpleBtn">Start Recording</button>
                                 <button type="button" id="stopTimelapseRecordingBtn" class="miniPurpleBtn" disabled>Stop &amp; Save</button>
                             </div>
-                            <p id="timelapseRecordingStatus" role="status" aria-live="polite">Recording is saved in this browser's timelapse gallery.</p>
+                            <p id="timelapseRecordingStatus" role="status" aria-live="polite">Recordings sync to your Google account when signed in, or stay on this device in guest mode.</p>
                         </div>
 
                         <!-- Upload Timelapse Form (Hidden by default) -->
@@ -115,6 +116,7 @@
                             <input type="file" id="tlVideoInput" accept="video/*" required>
                             <button type="submit" class="miniPurpleBtn">Save Clip</button>
                         </form>
+                        <p id="timelapseUploadStatus" class="timelapseUploadStatus" role="status" aria-live="polite"></p>
 
                         <!-- Video Collection Grid -->
                         <div id="timelapseGallery" class="timelapseGallery"></div>
@@ -316,7 +318,7 @@
                     </div>
 
                     <!-- Signed-out state -->
-                    <p class="friendsEmptyText" id="friendsSignedOutMsg">Sign in with Google to add study buddies!</p>
+                    <p class="friendsEmptyText" id="friendsSignedOutMsg">Sign in with Google to sync data across devices and add study buddies. Guest data stays on this device.</p>
 
                     <!-- Signed-in interactive UI -->
                     <div id="friendsInteractiveArea" hidden>

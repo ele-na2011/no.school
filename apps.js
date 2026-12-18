@@ -3,6 +3,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
@@ -20,6 +21,13 @@ import {
   where,
   writeBatch
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import {
+  deleteObject,
+  getBlob,
+  getStorage,
+  ref as storageRef,
+  uploadBytes
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
 // Paste your Firebase config from Project Settings here:
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
@@ -36,7 +44,153 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const storage = getStorage(app);
 const provider = new GoogleAuthProvider();
+
+const userDataSources = new Map();
+let activeUserDataUid = null;
+
+function getUserStorageKey(key, uid = window.currentUser?.uid) {
+    return uid ? `${key}::${uid}` : key;
+}
+
+function readUserStoredJson(key, fallback, uid) {
+    try {
+        const raw = localStorage.getItem(getUserStorageKey(key, uid));
+        return raw ? JSON.parse(raw) : fallback;
+    } catch (error) {
+        console.error(`Could not read saved data for ${key}:`, error);
+        return fallback;
+    }
+}
+
+function readLegacyStoredJson(key, fallback) {
+    try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+    } catch (error) {
+        console.error(`Could not read legacy data for ${key}:`, error);
+        return fallback;
+    }
+}
+
+function readLegacyStoredValue(key, fallback) {
+    return localStorage.getItem(key) || fallback;
+}
+
+function writeUserStoredJson(key, value) {
+    localStorage.setItem(getUserStorageKey(key), JSON.stringify(value));
+}
+
+function reportUserDataError(message, error) {
+    console.error(message, error);
+    showFriendFeedback(`${message} ${error.message}`, true);
+}
+
+function registerUserDataSource(id, key, read, apply, readLegacy = () => read()) {
+    const source = { id, key, read, apply, readLegacy, readyUid: null, unsubscribe: null, timer: null, pendingData: null };
+    userDataSources.set(id, source);
+
+    if (activeUserDataUid && window.currentUser?.uid === activeUserDataUid) {
+        connectUserDataSource(source, window.currentUser);
+    }
+}
+
+function connectUserDataSource(source, user) {
+    if (source.unsubscribe) source.unsubscribe();
+    source.readyUid = null;
+    let initializingMissingDocument = false;
+    const dataRef = doc(db, "users", user.uid, "appData", source.id);
+
+    source.unsubscribe = onSnapshot(dataRef, async (snapshot) => {
+        if (activeUserDataUid !== user.uid || window.currentUser?.uid !== user.uid) return;
+
+        if (!snapshot.exists()) {
+            if (initializingMissingDocument) return;
+            initializingMissingDocument = true;
+            const initialData = source.readLegacy();
+            source.apply(initialData);
+            const migratedData = source.read();
+            try {
+                await setDoc(dataRef, { value: migratedData, updatedAt: serverTimestamp() });
+                if (activeUserDataUid !== user.uid) return;
+                source.readyUid = user.uid;
+                if (JSON.stringify(source.read()) !== JSON.stringify(migratedData)) queueUserDataSave(source.id, source.read());
+            } catch (error) {
+                initializingMissingDocument = false;
+                source.readyUid = user.uid;
+                reportUserDataError(`Could not migrate ${source.id} to your Google account:`, error);
+            }
+            return;
+        }
+
+        const remoteData = snapshot.data().value;
+        source.readyUid = user.uid;
+        if (JSON.stringify(source.read()) !== JSON.stringify(remoteData)) {
+            source.apply(remoteData);
+        }
+    }, (error) => {
+        reportUserDataError(`Could not sync ${source.id} with your Google account:`, error);
+    });
+}
+
+function activateUserDataSources(user) {
+    for (const source of userDataSources.values()) {
+        if (source.unsubscribe) {
+            source.unsubscribe();
+            source.unsubscribe = null;
+        }
+        if (source.timer) {
+            clearTimeout(source.timer);
+            source.timer = null;
+        }
+        source.readyUid = null;
+    }
+
+    activeUserDataUid = user?.uid || null;
+    if (!user) {
+        for (const source of userDataSources.values()) {
+            source.apply(source.readLegacy());
+        }
+        return;
+    }
+
+    for (const source of userDataSources.values()) {
+        connectUserDataSource(source, user);
+    }
+}
+
+function queueUserDataSave(id, data) {
+    const source = userDataSources.get(id);
+    const user = window.currentUser;
+    if (!source || !user || source.readyUid !== user.uid || activeUserDataUid !== user.uid) return;
+
+    source.pendingData = JSON.parse(JSON.stringify(data));
+    if (source.timer) clearTimeout(source.timer);
+    source.timer = setTimeout(async () => {
+        source.timer = null;
+        if (source.readyUid !== user.uid || activeUserDataUid !== user.uid) return;
+        try {
+            await setDoc(doc(db, "users", user.uid, "appData", id), {
+                value: source.pendingData,
+                updatedAt: serverTimestamp()
+            });
+        } catch (error) {
+            reportUserDataError(`Could not save ${id} to your Google account:`, error);
+        }
+    }, 650);
+}
+
+function dispatchAuthState(user) {
+    setTimeout(() => {
+        if ((window.currentUser?.uid || null) !== (user?.uid || null)) return;
+        window.dispatchEvent(new CustomEvent("pomodoro-auth-state", { detail: { user } }));
+    }, 0);
+}
+
+window.addEventListener("pomodoro-auth-state", (event) => {
+    activateUserDataSources(event.detail.user);
+});
 
 const googleLoginBtn = document.getElementById("googleLoginBtn");
 const userProfilePill = document.getElementById("userProfilePill");
@@ -67,7 +221,13 @@ let userProfileReady = false;
 
 googleLoginBtn.addEventListener("click", async () => {
     try {
-        await signInWithPopup(auth, provider);
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+            || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        if (isMobile) {
+            await signInWithRedirect(auth, provider);
+        } else {
+            await signInWithPopup(auth, provider);
+        }
     } catch (error) {
         console.error("Google sign-in error:", error);
     }
@@ -85,6 +245,7 @@ googleLogoutBtn.addEventListener("click", async () => {
 
 onAuthStateChanged(auth, async (user) => {
     window.currentUser = user;
+    dispatchAuthState(user);
     userProfileReady = false;
     showFriendFeedback("");
 
@@ -643,6 +804,24 @@ const backgrounds = {
 };
 
 const backgroundStorageKey = "pomodoroBackground";
+const PREFERENCES_STORAGE_KEY = "pomodoroPreferences";
+const defaultPreferences = {
+    background: "space",
+    focusDuration: 25,
+    shortBreakDuration: 5,
+    longBreakDuration: 15,
+    volumes: { white: 0.5, brown: 0.5, pink: 0.5, rain: 0.5, birds: 0.5, keyboard: 0.5 }
+};
+let preferences = {
+    ...defaultPreferences,
+    ...readUserStoredJson(PREFERENCES_STORAGE_KEY, {
+        ...defaultPreferences,
+        background: readLegacyStoredValue(backgroundStorageKey, "space")
+    }, null)
+};
+focusDurationInput.value = preferences.focusDuration;
+shortBreakDurationInput.value = preferences.shortBreakDuration;
+longBreakDurationInput.value = preferences.longBreakDuration;
 
 const modes = {
     focus: { label: "Focus", seconds: focusDurationInput.value * 60, ready: "Ready to focus" },
@@ -666,7 +845,8 @@ function applyBackground(backgroundName) {
         backgroundButton.classList.toggle("active", isActive);
         backgroundButton.setAttribute("aria-pressed", String(isActive));
     });
-    localStorage.setItem(backgroundStorageKey, background);
+    preferences.background = background;
+    savePreferences();
 }
 
 function getDateKey(date = new Date()) {
@@ -677,22 +857,25 @@ function getDateKey(date = new Date()) {
 }
 
 function loadProgress() {
-    try {
-        const savedProgress = JSON.parse(localStorage.getItem(progressStorageKey));
-        return {
-            totalSessions: Number(savedProgress?.totalSessions) || 0,
-            currentStreak: Number(savedProgress?.currentStreak) || 0,
-            bestStreak: Number(savedProgress?.bestStreak) || 0,
-            lastSessionDate: savedProgress?.lastSessionDate || "",
-            dailySessions: savedProgress?.dailySessions || {}
-        };
-    } catch {
-        return { totalSessions: 0, currentStreak: 0, bestStreak: 0, lastSessionDate: "", dailySessions: {} };
-    }
+    return normalizeProgress(readUserStoredJson(progressStorageKey, {}));
+}
+
+function normalizeProgress(savedProgress = {}) {
+    savedProgress = savedProgress && typeof savedProgress === "object" ? savedProgress : {};
+    return {
+        totalSessions: Number(savedProgress.totalSessions) || 0,
+        currentStreak: Number(savedProgress.currentStreak) || 0,
+        bestStreak: Number(savedProgress.bestStreak) || 0,
+        lastSessionDate: savedProgress.lastSessionDate || "",
+        dailySessions: savedProgress.dailySessions && typeof savedProgress.dailySessions === "object"
+            ? savedProgress.dailySessions
+            : {}
+    };
 }
 
 function saveProgress() {
-    localStorage.setItem(progressStorageKey, JSON.stringify(progress));
+    writeUserStoredJson(progressStorageKey, progress);
+    queueUserDataSave("progress", progress);
 }
 
 function updateProgressDisplay() {
@@ -703,6 +886,97 @@ function updateProgressDisplay() {
     todaySessionsCount.textContent = progress.dailySessions[today] || 0;
     sessionCountText.textContent = `${progress.totalSessions} focus session${progress.totalSessions === 1 ? "" : "s"} completed`;
 }
+
+function applyProgress(value) {
+    progress = normalizeProgress(value);
+    writeUserStoredJson(progressStorageKey, progress);
+    updateProgressDisplay();
+}
+
+registerUserDataSource(
+    "progress",
+    progressStorageKey,
+    () => progress,
+    applyProgress,
+    () => normalizeProgress(readLegacyStoredJson(progressStorageKey, {}))
+);
+
+function savePreferences() {
+    writeUserStoredJson(PREFERENCES_STORAGE_KEY, preferences);
+    localStorage.setItem(getUserStorageKey(backgroundStorageKey), preferences.background);
+    queueUserDataSave("preferences", preferences);
+}
+
+function applyPreferences(value) {
+    const next = { ...defaultPreferences, ...(value && typeof value === "object" ? value : {}) };
+    next.volumes = { ...defaultPreferences.volumes, ...(value?.volumes || {}) };
+    Object.keys(next.volumes).forEach((sound) => {
+        next.volumes[sound] = Math.min(1, Math.max(0, Number(next.volumes[sound]) || 0));
+    });
+    next.background = backgrounds[next.background] ? next.background : "space";
+    next.focusDuration = Math.min(120, Math.max(1, Number(next.focusDuration) || 25));
+    next.shortBreakDuration = Math.min(30, Math.max(1, Number(next.shortBreakDuration) || 5));
+    next.longBreakDuration = Math.min(60, Math.max(1, Number(next.longBreakDuration) || 15));
+    preferences = next;
+    focusDurationInput.value = next.focusDuration;
+    shortBreakDurationInput.value = next.shortBreakDuration;
+    longBreakDurationInput.value = next.longBreakDuration;
+    modes.focus.seconds = next.focusDuration * 60;
+    modes.shortBreak.seconds = next.shortBreakDuration * 60;
+    modes.longBreak.seconds = next.longBreakDuration * 60;
+    volumeSliders.forEach((volumeSlider) => {
+        const volume = next.volumes[volumeSlider.dataset.sound];
+        volumeSlider.value = volume;
+        soundAudios[volumeSlider.dataset.sound].volume = volume;
+    });
+    applyBackgroundWithoutSaving(next.background);
+    writeUserStoredJson(PREFERENCES_STORAGE_KEY, preferences);
+    if (!isRunning) {
+        totalSeconds = modes[currentMode].seconds;
+        countdown = totalSeconds;
+        renderTimer();
+    }
+}
+
+function applyBackgroundWithoutSaving(backgroundName) {
+    const background = backgrounds[backgroundName] ? backgroundName : "space";
+    document.body.style.backgroundImage = backgrounds[background];
+    backgroundButtons.forEach((backgroundButton) => {
+        const isActive = backgroundButton.dataset.background === background;
+        backgroundButton.classList.toggle("active", isActive);
+        backgroundButton.setAttribute("aria-pressed", String(isActive));
+    });
+}
+
+registerUserDataSource(
+    "preferences",
+    PREFERENCES_STORAGE_KEY,
+    () => preferences,
+    applyPreferences,
+    () => {
+        const legacyPreferences = readLegacyStoredJson(PREFERENCES_STORAGE_KEY, {});
+        return {
+            ...defaultPreferences,
+            ...legacyPreferences,
+            background: legacyPreferences.background || readLegacyStoredValue(backgroundStorageKey, "space")
+        };
+    }
+);
+
+function savePreferenceInputs() {
+    preferences = {
+        ...preferences,
+        focusDuration: Number(focusDurationInput.value) || defaultPreferences.focusDuration,
+        shortBreakDuration: Number(shortBreakDurationInput.value) || defaultPreferences.shortBreakDuration,
+        longBreakDuration: Number(longBreakDurationInput.value) || defaultPreferences.longBreakDuration
+    };
+    applyPreferences(preferences);
+    savePreferences();
+}
+
+[focusDurationInput, shortBreakDurationInput, longBreakDurationInput].forEach((input) => {
+    input.addEventListener("change", savePreferenceInputs);
+});
 
 async function loadDailyFact() {
     try {
@@ -889,7 +1163,7 @@ backgroundButtons.forEach((backgroundButton) => {
     });
 });
 
-applyBackground(localStorage.getItem(backgroundStorageKey) || "space");
+applyBackgroundWithoutSaving(preferences.background);
 
 soundButtons.forEach((soundButton) => {
     soundButton.addEventListener("click", async () => {
@@ -914,10 +1188,14 @@ soundButtons.forEach((soundButton) => {
 
 volumeSliders.forEach((volumeSlider) => {
     const audio = soundAudios[volumeSlider.dataset.sound];
-    audio.volume = Number(volumeSlider.value);
+    const savedVolume = preferences.volumes[volumeSlider.dataset.sound];
+    volumeSlider.value = savedVolume;
+    audio.volume = savedVolume;
 
     volumeSlider.addEventListener("input", () => {
         audio.volume = Number(volumeSlider.value);
+        preferences.volumes[volumeSlider.dataset.sound] = audio.volume;
+        savePreferences();
     });
 });
 
@@ -960,7 +1238,7 @@ function checkMidnightReset(blocks) {
   return blocks;
 }
 
-function saveState() {
+function saveState(syncRemote = true) {
   const blocks = Array.from(blockList.children).map((row) => ({
     text: row.querySelector('.block-input').value,
     isHeading: row.classList.contains('is-heading'),
@@ -969,16 +1247,16 @@ function saveState() {
     isActive: Boolean(row.querySelector('.active-toggle input')?.checked)
   }));
 
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({
-      date: lastSavedDate,
-      totalSecondsToday,
-      blocks
-    })
-  );
+  const taskData = { date: lastSavedDate, totalSecondsToday, blocks };
+  writeUserStoredJson(STORAGE_KEY, taskData);
+  if (syncRemote) {
+    queueUserDataSave("tasks", {
+      ...taskData,
+      blocks: blocks.map((block) => ({ ...block, isActive: false }))
+    });
+  }
 
-  if (window.currentUser && userProfileReady && typeof db !== "undefined") {
+  if (syncRemote && window.currentUser && userProfileReady && typeof db !== "undefined") {
     const publicTasks = blocks
       .filter((b) => !b.isPrivate && !b.isHeading && b.text.trim() !== "")
       .map((b) => ({ text: b.text, completed: b.completed }));
@@ -1016,7 +1294,7 @@ function syncStopwatch() {
       }
       totalSecondsToday += 1;
       updateStudyDisplay(true);
-      saveState();
+      saveState(totalSecondsToday % 30 === 0);
     }, 1000);
   } else if (!anyActive && stopwatchInterval) {
     clearInterval(stopwatchInterval);
@@ -1142,10 +1420,9 @@ function createBlock({ text = '', isHeading = false, isPrivate = false, isActive
 }
 
 function loadState() {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (raw) {
+  const parsed = readUserStoredJson(STORAGE_KEY, null);
+  if (parsed) {
     try {
-      const parsed = JSON.parse(raw);
       lastSavedDate = parsed.date || new Date().toDateString();
       totalSecondsToday = parsed.totalSecondsToday || 0;
       const validBlocks = checkMidnightReset(parsed.blocks || []);
@@ -1166,6 +1443,46 @@ function loadState() {
 }
 
 loadState();
+
+function applyTaskData(value) {
+  const taskData = value && typeof value === "object" ? value : {};
+  lastSavedDate = taskData.date || new Date().toDateString();
+  totalSecondsToday = Number(taskData.totalSecondsToday) || 0;
+  const blocks = checkMidnightReset(Array.isArray(taskData.blocks) ? taskData.blocks : []);
+
+  if (stopwatchInterval) {
+    clearInterval(stopwatchInterval);
+    stopwatchInterval = null;
+  }
+  blockList.replaceChildren();
+  (blocks.length ? blocks : [{}]).forEach((block) => blockList.appendChild(createBlock(block)));
+  writeUserStoredJson(STORAGE_KEY, { date: lastSavedDate, totalSecondsToday, blocks });
+  updateStudyDisplay(false);
+  syncStopwatch();
+}
+
+registerUserDataSource(
+  "tasks",
+  STORAGE_KEY,
+  () => ({
+    date: lastSavedDate,
+    totalSecondsToday,
+    blocks: Array.from(blockList.children).map((row) => ({
+      text: row.querySelector('.block-input').value,
+      isHeading: row.classList.contains('is-heading'),
+      completed: row.classList.contains('completed'),
+      isPrivate: row.classList.contains('is-private'),
+      isActive: false
+    }))
+  }),
+  applyTaskData,
+  () => readLegacyStoredJson(STORAGE_KEY, {
+    date: new Date().toDateString(),
+    totalSecondsToday: 0,
+    blocks: [{ text: '', isHeading: false, completed: false, isPrivate: false, isActive: false }]
+  })
+);
+
 // --- CAROUSEL SWIPE & TAB TOGGLE ---
 const carouselViewport = document.getElementById('carouselViewport');
 const carouselTabs = document.querySelectorAll('.carouselTab');
@@ -1232,7 +1549,7 @@ const courseNameInput = document.getElementById('courseNameInput');
 const isSelfStudyInput = document.getElementById('isSelfStudyInput');
 const coursesContainer = document.getElementById('coursesContainer');
 
-let courses = JSON.parse(localStorage.getItem(COURSES_STORAGE_KEY)) || [
+const defaultCourses = [
     {
         id: 1,
         name: 'IB Math AA',
@@ -1252,9 +1569,12 @@ let courses = JSON.parse(localStorage.getItem(COURSES_STORAGE_KEY)) || [
         ]
     }
 ];
+const cloneDefaultCourses = () => JSON.parse(JSON.stringify(defaultCourses));
+let courses = readUserStoredJson(COURSES_STORAGE_KEY, null) || cloneDefaultCourses();
 
 function saveCourses() {
-    localStorage.setItem(COURSES_STORAGE_KEY, JSON.stringify(courses));
+    writeUserStoredJson(COURSES_STORAGE_KEY, courses);
+    queueUserDataSave("courses", courses);
 }
 
 function calculateCourseStats(course) {
@@ -1451,6 +1771,21 @@ addCourseForm.addEventListener('submit', (e) => {
 
 renderCourses();
 
+registerUserDataSource(
+    "courses",
+    COURSES_STORAGE_KEY,
+    () => courses,
+    (value) => {
+        courses = Array.isArray(value) ? value : [];
+        writeUserStoredJson(COURSES_STORAGE_KEY, courses);
+        renderCourses();
+    },
+    () => {
+        const legacyCourses = readLegacyStoredJson(COURSES_STORAGE_KEY, null);
+        return Array.isArray(legacyCourses) ? legacyCourses : cloneDefaultCourses();
+    }
+);
+
 // --- STUDY TIMELAPSE COLLECTION (IndexedDB for real video storage) ---
 const timelapseMethodSelect = document.getElementById('timelapseMethodSelect');
 const phoneLinkBox = document.getElementById('phoneLinkBox');
@@ -1471,10 +1806,19 @@ const tlMinutesInput = document.getElementById('tlMinutesInput');
 const tlVideoInput = document.getElementById('tlVideoInput');
 const timelapseGallery = document.getElementById('timelapseGallery');
 const totalLapsedDisplay = document.getElementById('totalLapsedDisplay');
+const timelapseUploadStatus = document.getElementById('timelapseUploadStatus');
 let activeRecordingStream = null;
 let activeMediaRecorder = null;
 let recordingChunks = [];
 let recordingStartedAt = 0;
+let cloudTimelapses = [];
+let cloudTimelapsesUid = null;
+let cloudTimelapsesReady = false;
+let unsubscribeTimelapses = null;
+let timelapseRenderGeneration = 0;
+let timelapseMigrationUid = null;
+let localTimelapseUrls = [];
+const cloudTimelapseUrls = new Map();
 
 // Generate or load persistent 4-digit pairing code for phone link
 let pairCode = localStorage.getItem('pomodoro_pair_code');
@@ -1566,6 +1910,124 @@ async function deleteClipFromDB(id) {
     });
 }
 
+async function saveTimelapseClip(clip) {
+    const user = window.currentUser;
+    if (!user) {
+        await saveClipToDB(clip);
+        return;
+    }
+
+    if (cloudTimelapsesUid !== user.uid || !cloudTimelapsesReady) {
+        throw new Error('Your Google timelapse library is still loading. Please try again shortly.');
+    }
+
+    const path = `users/${user.uid}/timelapses/${clip.id}`;
+    const fileRef = storageRef(storage, path);
+    const contentType = clip.videoBlob.type || 'video/webm';
+    await uploadBytes(fileRef, clip.videoBlob, { contentType });
+
+    try {
+        await setDoc(doc(db, 'users', user.uid, 'timelapses', String(clip.id)), {
+            id: clip.id,
+            title: clip.title,
+            minutes: clip.minutes,
+            date: clip.date,
+            storagePath: path,
+            contentType
+        });
+    } catch (error) {
+        try {
+            await deleteObject(fileRef);
+        } catch (cleanupError) {
+            console.error('Could not remove the incomplete timelapse upload:', cleanupError);
+        }
+        throw error;
+    }
+}
+
+async function deleteTimelapseClip(clip) {
+    const user = window.currentUser;
+    if (!user) {
+        await deleteClipFromDB(clip.id);
+        return;
+    }
+
+    if (!clip.storagePath) {
+        throw new Error('This timelapse is missing its cloud file reference.');
+    }
+
+    try {
+        await deleteObject(storageRef(storage, clip.storagePath));
+    } catch (error) {
+        if (error.code !== 'storage/object-not-found') throw error;
+    }
+    await deleteDoc(doc(db, 'users', user.uid, 'timelapses', String(clip.id)));
+    const cachedUrl = cloudTimelapseUrls.get(clip.storagePath);
+    if (cachedUrl) URL.revokeObjectURL(cachedUrl);
+    cloudTimelapseUrls.delete(clip.storagePath);
+}
+
+async function migrateGuestTimelapses(user) {
+    if (timelapseMigrationUid === user.uid) return;
+    timelapseMigrationUid = user.uid;
+    const markerKey = getUserStorageKey('pomodoroTimelapsesMigrated', user.uid);
+    const migrationState = localStorage.getItem(markerKey);
+
+    if (migrationState === 'done') return;
+    if (cloudTimelapses.length > 0 && migrationState !== 'pending') {
+        localStorage.setItem(markerKey, 'done');
+        return;
+    }
+
+    localStorage.setItem(markerKey, 'pending');
+    try {
+        const existingIds = new Set(cloudTimelapses.map((clip) => String(clip.id)));
+        const localClips = await getAllClips();
+        for (const clip of localClips) {
+            if (!existingIds.has(String(clip.id))) {
+                await saveTimelapseClip(clip);
+            }
+        }
+        localStorage.setItem(markerKey, 'done');
+    } catch (error) {
+        timelapseMigrationUid = null;
+        timelapseUploadStatus.textContent = `Could not move this device's timelapses to your Google account: ${error.message}`;
+        reportUserDataError('Could not migrate timelapse videos:', error);
+    }
+}
+
+function setActiveTimelapseUser(user) {
+    if (unsubscribeTimelapses) {
+        unsubscribeTimelapses();
+        unsubscribeTimelapses = null;
+    }
+    cloudTimelapses = [];
+    cloudTimelapsesUid = user?.uid || null;
+    cloudTimelapsesReady = false;
+    timelapseMigrationUid = null;
+    cloudTimelapseUrls.forEach((url) => URL.revokeObjectURL(url));
+    cloudTimelapseUrls.clear();
+    timelapseUploadStatus.textContent = '';
+
+    if (!user) {
+        renderTimelapseCollection();
+        return;
+    }
+
+    renderTimelapseCollection();
+    unsubscribeTimelapses = onSnapshot(
+        collection(db, 'users', user.uid, 'timelapses'),
+        (snapshot) => {
+            if (window.currentUser?.uid !== user.uid || cloudTimelapsesUid !== user.uid) return;
+            cloudTimelapses = snapshot.docs.map((clipDoc) => ({ ...clipDoc.data(), id: clipDoc.id }));
+            cloudTimelapsesReady = true;
+            renderTimelapseCollection();
+            migrateGuestTimelapses(user);
+        },
+        (error) => reportUserDataError('Could not load timelapses from your Google account:', error)
+    );
+}
+
 function formatTotalLapsed(totalMins) {
     const hrs = Math.floor(totalMins / 60);
     const mins = totalMins % 60;
@@ -1573,15 +2035,33 @@ function formatTotalLapsed(totalMins) {
 }
 
 async function renderTimelapseCollection() {
-    const clips = await getAllClips();
-    clips.sort((a, b) => b.id - a.id);
+    const generation = ++timelapseRenderGeneration;
+    const user = window.currentUser;
+    if (user && (cloudTimelapsesUid !== user.uid || !cloudTimelapsesReady)) {
+        timelapseGallery.innerHTML = '<div class="timelapseEmpty">Loading timelapses from your Google account...</div>';
+        return;
+    }
+
+    const clips = user ? [...cloudTimelapses] : await getAllClips();
+    clips.sort((a, b) => Number(b.id) - Number(a.id));
 
     const totalMinutes = clips.reduce((sum, c) => sum + (Number(c.minutes) || 0), 0);
     totalLapsedDisplay.textContent = formatTotalLapsed(totalMinutes);
 
-    timelapseGallery.innerHTML = '';
+    const clipsWithUrls = clips.map((clip) => (
+        user ? clip : { ...clip, videoUrl: URL.createObjectURL(clip.videoBlob) }
+    ));
 
-    if (clips.length === 0) {
+    if (generation !== timelapseRenderGeneration) {
+        clipsWithUrls.filter((clip) => !user && clip.videoUrl).forEach((clip) => URL.revokeObjectURL(clip.videoUrl));
+        return;
+    }
+
+    localTimelapseUrls.forEach((url) => URL.revokeObjectURL(url));
+    localTimelapseUrls = user ? [] : clipsWithUrls.map((clip) => clip.videoUrl).filter(Boolean);
+    timelapseGallery.replaceChildren();
+
+    if (clipsWithUrls.length === 0) {
         timelapseGallery.innerHTML = `
             <div class="timelapseEmpty">
                 No timelapses yet! Choose a recording method or click <strong>Upload Lapse</strong> to add a clip.
@@ -1590,32 +2070,84 @@ async function renderTimelapseCollection() {
         return;
     }
 
-    clips.forEach((clip) => {
+    clipsWithUrls.forEach((clip) => {
         const card = document.createElement('div');
         card.className = 'timelapseCard';
-        const videoUrl = URL.createObjectURL(clip.videoBlob);
+        const video = document.createElement('video');
+        video.controls = true;
+        video.muted = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.preload = 'metadata';
+        if (user) {
+            const cachedUrl = cloudTimelapseUrls.get(clip.storagePath);
+            if (cachedUrl) {
+                video.src = cachedUrl;
+            } else {
+                const loadButton = document.createElement('button');
+                loadButton.type = 'button';
+                loadButton.className = 'miniPurpleBtn loadTimelapseBtn';
+                loadButton.textContent = 'Load video';
+                loadButton.addEventListener('click', async () => {
+                    loadButton.disabled = true;
+                    loadButton.textContent = 'Loading video...';
+                    try {
+                        const blob = await getBlob(storageRef(storage, clip.storagePath));
+                        const videoUrl = URL.createObjectURL(blob);
+                        if (window.currentUser?.uid !== user.uid) {
+                            URL.revokeObjectURL(videoUrl);
+                            return;
+                        }
+                        cloudTimelapseUrls.set(clip.storagePath, videoUrl);
+                        video.src = videoUrl;
+                        loadButton.hidden = true;
+                    } catch (error) {
+                        loadButton.disabled = false;
+                        loadButton.textContent = 'Retry loading video';
+                        timelapseUploadStatus.textContent = `Could not load the video: ${error.message}`;
+                    }
+                });
+                card.appendChild(loadButton);
+            }
+        } else if (clip.videoUrl) {
+            video.src = clip.videoUrl;
+        }
 
-        card.innerHTML = `
-            <video src="${videoUrl}" controls muted loop playsinline></video>
-            <div class="tlCardMeta">
-                <p class="tlCardTitle"></p>
-                <button type="button" class="deleteCourseBtn" title="Delete clip">&times;</button>
-            </div>
-            <div class="tlCardStats">
-                <span class="tlDurationTag">${clip.minutes} mins</span>
-                <span>${clip.date}</span>
-            </div>
-        `;
-        const title = card.querySelector('.tlCardTitle');
+        const meta = document.createElement('div');
+        meta.className = 'tlCardMeta';
+        const title = document.createElement('p');
+        title.className = 'tlCardTitle';
         title.textContent = clip.title;
         title.title = clip.title;
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'deleteCourseBtn';
+        deleteButton.title = 'Delete clip';
+        deleteButton.textContent = '×';
+        meta.append(title, deleteButton);
 
-        card.querySelector('.deleteCourseBtn').addEventListener('click', async () => {
-            await deleteClipFromDB(clip.id);
-            URL.revokeObjectURL(videoUrl);
-            renderTimelapseCollection();
+        const stats = document.createElement('div');
+        stats.className = 'tlCardStats';
+        const duration = document.createElement('span');
+        duration.className = 'tlDurationTag';
+        duration.textContent = `${clip.minutes} mins`;
+        const date = document.createElement('span');
+        date.textContent = clip.date;
+        stats.append(duration, date);
+
+        deleteButton.addEventListener('click', async () => {
+            deleteButton.disabled = true;
+            try {
+                await deleteTimelapseClip(clip);
+                timelapseUploadStatus.textContent = 'Timelapse deleted.';
+                await renderTimelapseCollection();
+            } catch (error) {
+                deleteButton.disabled = false;
+                timelapseUploadStatus.textContent = `Could not delete the timelapse: ${error.message}`;
+            }
         });
 
+        card.append(video, meta, stats);
         timelapseGallery.appendChild(card);
     });
 }
@@ -1693,7 +2225,7 @@ async function startTimelapseRecording() {
 
             timelapseRecordingStatus.textContent = 'Saving recording...';
             try {
-                await saveClipToDB(newClip);
+                await saveTimelapseClip(newClip);
                 await renderTimelapseCollection();
                 updateRecordingControls(false, false);
                 timelapseRecordingTitle.value = '';
@@ -1744,10 +2276,26 @@ uploadTimelapseForm.addEventListener('submit', async (e) => {
         videoBlob: file
     };
 
-    await saveClipToDB(newClip);
-    uploadTimelapseForm.reset();
-    uploadTimelapseForm.hidden = true;
-    renderTimelapseCollection();
+    const saveButton = uploadTimelapseForm.querySelector('button[type="submit"]');
+    saveButton.disabled = true;
+    timelapseUploadStatus.textContent = window.currentUser
+        ? 'Uploading timelapse to your Google account...'
+        : 'Saving timelapse on this device...';
+    try {
+        await saveTimelapseClip(newClip);
+        uploadTimelapseForm.reset();
+        uploadTimelapseForm.hidden = true;
+        timelapseUploadStatus.textContent = 'Timelapse saved.';
+        await renderTimelapseCollection();
+    } catch (error) {
+        timelapseUploadStatus.textContent = `Could not save the timelapse: ${error.message}`;
+    } finally {
+        saveButton.disabled = false;
+    }
+});
+
+window.addEventListener('pomodoro-auth-state', (event) => {
+    setActiveTimelapseUser(event.detail.user);
 });
 
 renderTimelapseCollection();
