@@ -1327,10 +1327,18 @@ function renderCourses() {
         course.items.forEach((item) => {
             const tr = document.createElement('tr');
             const isDone = item.status === 'Completed';
+            const statusClass = item.status === 'Learned' ? 'learned' : (isDone ? 'done' : 'todo');
+            const statusLabel = course.isSelfStudy
+                ? (isDone ? 'Mastered' : (item.status === 'Learned' ? 'Learned' : 'Pending'))
+                : (isDone ? 'Completed' : 'Upcoming');
 
             let detailText = '';
             if (course.isSelfStudy) {
-                detailText = isDone ? 'Mastered ✓' : (item.dueDate ? `Goal: ${item.dueDate}` : 'In progress');
+                detailText = isDone
+                    ? 'Mastered ✓'
+                    : (item.status === 'Learned'
+                        ? 'Needs more practice'
+                        : (item.dueDate ? `Goal: ${item.dueDate}` : 'In progress'));
             } else {
                 detailText = isDone
                     ? (item.grade !== null && item.grade !== '' ? `<strong>${item.grade}%</strong>` : 'Graded')
@@ -1341,22 +1349,27 @@ function renderCourses() {
                 <td>${item.title}</td>
                 <td>${item.weight}%</td>
                 <td>
-                    <button type="button" class="statusPill ${isDone ? 'done' : 'todo'}">
-                        ${isDone ? 'Completed' : 'Upcoming'}
+                    <button
+                        type="button"
+                        class="statusPill ${statusClass}"
+                        title="${course.isSelfStudy && item.status === 'Learned' ? 'Learned but not mastered yet' : ''}">
+                        ${statusLabel}
                     </button>
                 </td>
                 <td>${detailText}</td>
             `;
 
-            // Click status pill to toggle Completed <-> Upcoming (and prompt for grade if graded course)
+            // Self-study cycles through pending, learned, and mastered; graded courses keep their existing toggle.
             tr.querySelector('.statusPill').addEventListener('click', () => {
-                if (!isDone) {
+                if (course.isSelfStudy) {
+                    const selfStudyStatuses = ['Upcoming', 'Learned', 'Completed'];
+                    const currentStatusIndex = selfStudyStatuses.indexOf(item.status);
+                    item.status = selfStudyStatuses[(currentStatusIndex + 1) % selfStudyStatuses.length];
+                } else if (!isDone) {
                     item.status = 'Completed';
-                    if (!course.isSelfStudy) {
-                        const entered = prompt(`Enter grade (%) for "${item.title}" (leave blank if ungraded):`, item.grade ?? '');
-                        if (entered !== null && entered.trim() !== '' && !isNaN(entered)) {
-                            item.grade = Number(entered);
-                        }
+                    const entered = prompt(`Enter grade (%) for "${item.title}" (leave blank if ungraded):`, item.grade ?? '');
+                    if (entered !== null && entered.trim() !== '' && !isNaN(entered)) {
+                        item.grade = Number(entered);
                     }
                 } else {
                     item.status = 'Upcoming';

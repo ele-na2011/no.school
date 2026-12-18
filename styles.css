@@ -1115,6 +1115,11 @@ input[type="range"] {
     color: #854d0e;
 }
 
+.statusPill.learned {
+    background: #ddd6fe;
+    color: #5b21b6;
+}
+
 .addItemRowBtn {
     margin-top: 0.4rem;
     background: transparent;
