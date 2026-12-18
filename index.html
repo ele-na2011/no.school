@@ -280,11 +280,22 @@
         </div>
     </div>
 
-    <div class="friendsPlaceholder">
-        <input type="text" placeholder="Add friend by username..." disabled>
-        <p class="friendsEmptyText" id="friendsStatusText">Sign in with Google to add study buddies soon!</p>
+    <!-- Signed-out state -->
+    <p class="friendsEmptyText" id="friendsSignedOutMsg">Sign in with Google to add study buddies!</p>
+
+    <!-- Signed-in interactive UI -->
+    <div id="friendsInteractiveArea" hidden>
+        <form id="addFriendForm" class="addFriendForm">
+            <input type="email" id="friendEmailInput" placeholder="Friend's Google email..." required>
+            <button type="submit" class="miniPurpleBtn">+ Add</button>
+        </form>
+        <p id="friendFeedbackMsg" class="friendFeedbackMsg" hidden></p>
+
+        <!-- Accepted Friends List -->
+        <div id="friendsList" class="friendsList"></div>
     </div>
 </div>
+
 
 
                 </div>

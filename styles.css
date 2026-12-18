@@ -1492,3 +1492,52 @@ input[type="range"] {
     opacity: 1;
     color: #dc2626;
 }
+
+/* --- BELL NOTIFICATIONS --- */
+.notif-dropdown {
+    width: 240px;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.notif-req-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.4rem 0.25rem;
+    border-bottom: 1px solid rgba(91, 44, 131, 0.15);
+}
+
+.notif-req-row:last-child {
+    border-bottom: none;
+}
+
+.notif-req-info {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.notif-req-info img {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid #5b2c83;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.notif-req-text {
+    font-size: 0.72rem;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.notif-empty {
+    margin: 0.25rem 0;
+    opacity: 0.75;
+    text-align: center;
+}
