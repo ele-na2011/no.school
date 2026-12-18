@@ -3,7 +3,7 @@
     <head>
         <title>pomodoro</title>
         <link rel = "stylesheet" href = "styles.css">
-        <script src = "apps.js" defer></script>
+        <script type="module" src="apps.js"></script>
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
@@ -270,13 +270,22 @@
 <div class="friendsCard">
     <div class="friendsHeader">
         <h2>Friends</h2>
-        <span class="comingSoonBadge">Coming Soon</span>
+        <div class="friendsAuthBox">
+            <button id="googleLoginBtn" class="friendsSignInBtn" type="button">Sign in</button>
+            <div id="userProfilePill" class="userProfilePill" hidden>
+                <img id="userAvatar" src="" alt="Profile" referrerpolicy="no-referrer">
+                <span id="userName">User</span>
+                <button id="googleLogoutBtn" type="button" title="Sign out">&times;</button>
+            </div>
+        </div>
     </div>
+
     <div class="friendsPlaceholder">
         <input type="text" placeholder="Add friend by username..." disabled>
-        <p class="friendsEmptyText">Study together, share streaks, and send nudges soon!</p>
+        <p class="friendsEmptyText" id="friendsStatusText">Sign in with Google to add study buddies soon!</p>
     </div>
 </div>
+
 
                 </div>
                 </div>

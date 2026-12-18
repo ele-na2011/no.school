@@ -1,3 +1,84 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+// Paste your Firebase config from Project Settings here:
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyAPXHEj5Yxqk4HwTsa015DVK1t1Iekow-k",
+  authDomain: "sundaydoodles-ee38a.firebaseapp.com",
+  projectId: "sundaydoodles-ee38a",
+  storageBucket: "sundaydoodles-ee38a.firebasestorage.app",
+  messagingSenderId: "1087115008798",
+  appId: "1:1087115008798:web:fbb3d50318d1f3876a470f",
+  measurementId: "G-GQWMQBL27N"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+
+const googleLoginBtn = document.getElementById("googleLoginBtn");
+const userProfilePill = document.getElementById("userProfilePill");
+const userAvatar = document.getElementById("userAvatar");
+const userName = document.getElementById("userName");
+const googleLogoutBtn = document.getElementById("googleLogoutBtn");
+
+// Store current user globally so To-Do, Friends, and Courses can use it later
+window.currentUser = null;
+
+googleLoginBtn.addEventListener("click", async () => {
+    try {
+        await signInWithPopup(auth, provider);
+    } catch (error) {
+        console.error("Google sign-in error:", error);
+    }
+});
+
+googleLogoutBtn.addEventListener("click", async () => {
+    try {
+        await signOut(auth);
+    } catch (error) {
+        console.error("Sign-out error:", error);
+    }
+});
+
+onAuthStateChanged(auth, (user) => {
+    window.currentUser = user;
+    if (user) {
+        googleLoginBtn.hidden = true;
+        userProfilePill.hidden = false;
+        userAvatar.src = user.photoURL || "caticon.jpg";
+        userName.textContent = user.displayName?.split(" ")[0] || "Student";
+    } else {
+        googleLoginBtn.hidden = false;
+        userProfilePill.hidden = true;
+        userAvatar.src = "";
+        userName.textContent = "";
+    }
+    const friendsStatusText = document.getElementById("friendsStatusText");
+
+// Inside onAuthStateChanged(auth, (user) => { ... })
+if (user) {
+    // ...existing code...
+    if (friendsStatusText) {
+        friendsStatusText.textContent = `Signed in as ${user.email} — friend requests coming soon!`;
+    }
+} else {
+    // ...existing code...
+    if (friendsStatusText) {
+        friendsStatusText.textContent = "Sign in with Google to add study buddies soon!";
+    }
+}
+
+});
+
+
 //time element (clock)
 function updateTime() {
     const now = new Date();

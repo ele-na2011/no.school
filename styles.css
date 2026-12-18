@@ -1422,3 +1422,73 @@ input[type="range"] {
     border-radius: 8px;
     font-size: 0.78rem;
 }
+
+/* --- FRIENDS CARD AUTH PILL --- */
+.friendsAuthBox {
+    display: flex;
+    align-items: center;
+}
+
+.friendsSignInBtn {
+    background: #7b4db5;
+    color: #ffffff;
+    border: 1px solid #5b2c83;
+    border-radius: 999px;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 #2b2a2a;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.friendsSignInBtn:hover {
+    background: #5b2c83;
+    transform: translateY(-1px);
+}
+
+.friendsSignInBtn[hidden] {
+    display: none;
+}
+
+.userProfilePill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background-color: rgba(255, 255, 255, 0.85);
+    color: #5b2c83;
+    border: 1px solid rgba(91, 44, 131, 0.35);
+    border-radius: 999px;
+    padding: 0.15rem 0.5rem 0.15rem 0.2rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    box-shadow: 2px 2px 0 #2b2a2a;
+}
+
+.userProfilePill[hidden] {
+    display: none;
+}
+
+.userProfilePill img {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    border: 1px solid #5b2c83;
+    object-fit: cover;
+}
+
+#googleLogoutBtn {
+    background: none;
+    border: none;
+    color: #5b2c83;
+    font-size: 0.9rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 2px;
+    opacity: 0.7;
+}
+
+#googleLogoutBtn:hover {
+    opacity: 1;
+    color: #dc2626;
+}
