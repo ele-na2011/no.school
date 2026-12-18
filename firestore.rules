@@ -11,17 +11,11 @@ service cloud.firestore {
     }
 
     function validProfile(uid) {
-      return request.resource.data.keys().hasOnly([
+      return request.resource.data.keys().hasAll([
           'uid',
           'name',
           'email',
-          'photoURL',
-          'todaySeconds',
-          'todayDate',
-          'totalSessions',
-          'totalLapsedMinutes',
-          'statusQuote',
-          'publicTasks'
+          'photoURL'
         ])
         && request.resource.data.uid == uid
         && request.resource.data.name is string

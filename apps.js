@@ -198,16 +198,21 @@ onAuthStateChanged(auth, async (user) => {
             photoURL: user.photoURL || "caticon.jpg"
         };
         try {
-            await Promise.all([
-                setDoc(doc(db, "users", user.uid), profile, { merge: true }),
-                setDoc(doc(db, "userDirectory", user.email.toLowerCase()), {
-                    ...profile,
-                    email: user.email
-                }, { merge: true })
-            ]);
+            await setDoc(doc(db, "users", user.uid), profile, { merge: true });
         } catch (error) {
-            console.error("Could not sync your Firebase profile:", error);
-            showFriendFeedback(`Could not sync your profile: ${error.message}`, true);
+            console.error("Could not write your Firestore user profile:", error);
+            showFriendFeedback(`Could not save your profile: ${error.message}`, true);
+            return;
+        }
+
+        try {
+            await setDoc(doc(db, "userDirectory", user.email.toLowerCase()), {
+                ...profile,
+                email: user.email
+            }, { merge: true });
+        } catch (error) {
+            console.error("Could not register your email for friend lookup:", error);
+            showFriendFeedback(`Could not register your email for friend lookup: ${error.message}`, true);
             return;
         }
         if (auth.currentUser?.uid !== user.uid) return;
