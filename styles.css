@@ -80,6 +80,7 @@ button {
     cursor: pointer;
 }
 
+.modeButton.active,
 .modeButton:hover,
 #resetButton:hover {
     background-color:#5b2c83;

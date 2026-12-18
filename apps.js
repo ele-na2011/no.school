@@ -28,6 +28,8 @@ const userProfilePill = document.getElementById("userProfilePill");
 const userAvatar = document.getElementById("userAvatar");
 const userName = document.getElementById("userName");
 const googleLogoutBtn = document.getElementById("googleLogoutBtn");
+const friendsSignedOutMsg = document.getElementById("friendsSignedOutMsg");
+const friendsInteractiveArea = document.getElementById("friendsInteractiveArea");
 
 // Store current user globally so To-Do, Friends, and Courses can use it later
 window.currentUser = null;
@@ -61,21 +63,8 @@ onAuthStateChanged(auth, (user) => {
         userAvatar.src = "";
         userName.textContent = "";
     }
-    const friendsStatusText = document.getElementById("friendsStatusText");
-
-// Inside onAuthStateChanged(auth, (user) => { ... })
-if (user) {
-    // ...existing code...
-    if (friendsStatusText) {
-        friendsStatusText.textContent = `Signed in as ${user.email} — friend requests coming soon!`;
-    }
-} else {
-    // ...existing code...
-    if (friendsStatusText) {
-        friendsStatusText.textContent = "Sign in with Google to add study buddies soon!";
-    }
-}
-
+    friendsSignedOutMsg.hidden = Boolean(user);
+    friendsInteractiveArea.hidden = !user;
 });
 
 
