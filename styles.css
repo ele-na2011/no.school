@@ -32,8 +32,7 @@ button {
     max-width: 600px;
     min-height: 0;
     max-height: calc(100dvh - 2rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    overflow: hidden;
     border-radius: 10px;
     box-sizing: border-box;
     border: 1px solid rgba(255, 255, 255, 0.5);
@@ -922,6 +921,10 @@ input[type="range"] {
     overscroll-behavior: contain;
     box-sizing: border-box;
     padding: 0 4px;
+}
+
+.carouselSlide:first-child {
+    overflow-y: hidden;
 }
 
 /* --- COURSE & GRADE TRACKER --- */
