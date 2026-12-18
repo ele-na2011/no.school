@@ -39,6 +39,9 @@ this was made with html/css and javascript
 + css: styling and transitions
 + javascript: the actual engine
 
+## Friends setup:
+Friend requests use Firebase Authentication and Cloud Firestore. Create/enable a Firestore database in the Firebase console, then publish the rules in `firestore.rules` from Firestore Database > Rules. Requests are sent to the recipient's Google account email, appear live in their Incoming requests list, and need to be accepted before both users are listed as friends.
+
 ## credits:
 + claude sonnet: initial tutorial and guide (stack, etc.)
 + gpt: debugging

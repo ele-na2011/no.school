@@ -6,6 +6,17 @@ import {
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {
+  addDoc,
+  collection,
+  doc,
+  getFirestore,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 // Paste your Firebase config from Project Settings here:
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
@@ -21,6 +32,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 const provider = new GoogleAuthProvider();
 
 const googleLoginBtn = document.getElementById("googleLoginBtn");
@@ -30,9 +42,21 @@ const userName = document.getElementById("userName");
 const googleLogoutBtn = document.getElementById("googleLogoutBtn");
 const friendsSignedOutMsg = document.getElementById("friendsSignedOutMsg");
 const friendsInteractiveArea = document.getElementById("friendsInteractiveArea");
+const addFriendForm = document.getElementById("addFriendForm");
+const friendEmailInput = document.getElementById("friendEmailInput");
+const friendFeedbackMsg = document.getElementById("friendFeedbackMsg");
+const incomingFriendRequestsSection = document.getElementById("incomingFriendRequestsSection");
+const incomingFriendRequestsList = document.getElementById("incomingFriendRequests");
+const outgoingFriendRequestsSection = document.getElementById("outgoingFriendRequestsSection");
+const outgoingFriendRequestsList = document.getElementById("outgoingFriendRequests");
+const friendsList = document.getElementById("friendsList");
 
 // Store current user globally so To-Do, Friends, and Courses can use it later
 window.currentUser = null;
+let incomingFriendRequests = [];
+let outgoingFriendRequests = [];
+let unsubscribeIncomingFriendRequests = null;
+let unsubscribeOutgoingFriendRequests = null;
 
 googleLoginBtn.addEventListener("click", async () => {
     try {
@@ -65,6 +89,232 @@ onAuthStateChanged(auth, (user) => {
     }
     friendsSignedOutMsg.hidden = Boolean(user);
     friendsInteractiveArea.hidden = !user;
+    listenForFriendRequests(user);
+});
+
+function showFriendFeedback(message, isError = false) {
+    friendFeedbackMsg.textContent = message;
+    friendFeedbackMsg.classList.toggle("is-error", isError);
+    friendFeedbackMsg.hidden = !message;
+}
+
+function createFriendRow(nameText, detailText, statusText = "") {
+    const row = document.createElement("div");
+    row.className = "friendRow";
+
+    const identity = document.createElement("div");
+    identity.className = "friendIdentity";
+    const name = document.createElement("strong");
+    name.textContent = nameText;
+    const detail = document.createElement("span");
+    detail.textContent = detailText;
+    identity.append(name, detail);
+    row.appendChild(identity);
+
+    if (statusText) {
+        const status = document.createElement("span");
+        status.className = "friendRequestStatus";
+        status.textContent = statusText;
+        row.appendChild(status);
+    }
+
+    return row;
+}
+
+function renderFriendRequests() {
+    const pendingIncoming = incomingFriendRequests.filter((request) => request.status === "pending");
+    incomingFriendRequestsSection.hidden = pendingIncoming.length === 0;
+    incomingFriendRequestsList.replaceChildren();
+
+    pendingIncoming.forEach((request) => {
+        const row = createFriendRow(request.senderName || request.senderEmail, request.senderEmail);
+        const actions = document.createElement("div");
+        actions.className = "friendRequestActions";
+
+        const acceptButton = document.createElement("button");
+        acceptButton.type = "button";
+        acceptButton.className = "miniPurpleBtn";
+        acceptButton.textContent = "Accept";
+        acceptButton.addEventListener("click", () => respondToFriendRequest(request, "accepted"));
+
+        const declineButton = document.createElement("button");
+        declineButton.type = "button";
+        declineButton.className = "friendDeclineBtn";
+        declineButton.textContent = "Decline";
+        declineButton.addEventListener("click", () => respondToFriendRequest(request, "declined"));
+
+        actions.append(acceptButton, declineButton);
+        row.appendChild(actions);
+        incomingFriendRequestsList.appendChild(row);
+    });
+
+    const visibleOutgoing = outgoingFriendRequests.filter((request) =>
+        request.status === "pending" || request.status === "declined"
+    );
+    outgoingFriendRequestsSection.hidden = visibleOutgoing.length === 0;
+    outgoingFriendRequestsList.replaceChildren();
+
+    visibleOutgoing.forEach((request) => {
+        const statusText = request.status === "pending" ? "Pending" : "Declined";
+        outgoingFriendRequestsList.appendChild(
+            createFriendRow(request.recipientEmail, request.recipientEmail, statusText)
+        );
+    });
+
+    const friends = new Map();
+    incomingFriendRequests
+        .filter((request) => request.status === "accepted")
+        .forEach((request) => {
+            friends.set(request.senderEmail, {
+                name: request.senderName || request.senderEmail,
+                email: request.senderEmail
+            });
+        });
+    outgoingFriendRequests
+        .filter((request) => request.status === "accepted")
+        .forEach((request) => {
+            friends.set(request.recipientEmail, {
+                name: request.recipientEmail,
+                email: request.recipientEmail
+            });
+        });
+
+    friendsList.replaceChildren();
+    if (friends.size === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.className = "friendsEmptyText";
+        emptyMessage.textContent = "No friends yet. Send a request using their Google email.";
+        friendsList.appendChild(emptyMessage);
+        return;
+    }
+
+    friends.forEach((friend) => {
+        friendsList.appendChild(createFriendRow(friend.name, friend.email));
+    });
+}
+
+function listenForFriendRequests(user) {
+    if (unsubscribeIncomingFriendRequests) unsubscribeIncomingFriendRequests();
+    if (unsubscribeOutgoingFriendRequests) unsubscribeOutgoingFriendRequests();
+    unsubscribeIncomingFriendRequests = null;
+    unsubscribeOutgoingFriendRequests = null;
+    incomingFriendRequests = [];
+    outgoingFriendRequests = [];
+    renderFriendRequests();
+    showFriendFeedback("");
+
+    if (!user || !user.email) return;
+
+    const incomingQuery = query(
+        collection(db, "friendRequests"),
+        where("recipientEmail", "==", user.email.toLowerCase())
+    );
+    const outgoingQuery = query(
+        collection(db, "friendRequests"),
+        where("senderUid", "==", user.uid)
+    );
+
+    unsubscribeIncomingFriendRequests = onSnapshot(incomingQuery, (snapshot) => {
+        incomingFriendRequests = snapshot.docs.map((requestDoc) => ({
+            id: requestDoc.id,
+            ...requestDoc.data()
+        }));
+        renderFriendRequests();
+    }, (error) => {
+        console.error("Failed to load incoming friend requests:", error);
+        showFriendFeedback(`Could not load incoming requests: ${error.message}`, true);
+    });
+
+    unsubscribeOutgoingFriendRequests = onSnapshot(outgoingQuery, (snapshot) => {
+        outgoingFriendRequests = snapshot.docs.map((requestDoc) => ({
+            id: requestDoc.id,
+            ...requestDoc.data()
+        }));
+        renderFriendRequests();
+    }, (error) => {
+        console.error("Failed to load sent friend requests:", error);
+        showFriendFeedback(`Could not load sent requests: ${error.message}`, true);
+    });
+}
+
+async function respondToFriendRequest(request, status) {
+    const user = window.currentUser;
+    if (!user) return;
+
+    try {
+        await updateDoc(doc(db, "friendRequests", request.id), {
+            status,
+            recipientUid: user.uid,
+            respondedAt: serverTimestamp()
+        });
+        showFriendFeedback(
+            status === "accepted"
+                ? `You are now friends with ${request.senderName || request.senderEmail}.`
+                : `Declined the request from ${request.senderName || request.senderEmail}.`
+        );
+    } catch (error) {
+        console.error("Failed to respond to friend request:", error);
+        showFriendFeedback(`Could not update friend request: ${error.message}`, true);
+    }
+}
+
+addFriendForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const user = window.currentUser;
+    if (!user || !user.email) {
+        showFriendFeedback("Sign in with Google before sending friend requests.", true);
+        return;
+    }
+
+    const recipientEmail = friendEmailInput.value.trim().toLowerCase();
+    const currentEmail = user.email.toLowerCase();
+    if (recipientEmail === currentEmail) {
+        showFriendFeedback("You cannot send a friend request to yourself.", true);
+        return;
+    }
+
+    if (incomingFriendRequests.some((request) =>
+        request.senderEmail.toLowerCase() === recipientEmail && request.status === "pending"
+    )) {
+        showFriendFeedback("This person has already sent you a request. Accept it below.");
+        return;
+    }
+
+    if (outgoingFriendRequests.some((request) =>
+        request.recipientEmail === recipientEmail &&
+        (request.status === "pending" || request.status === "accepted")
+    )) {
+        showFriendFeedback(
+            outgoingFriendRequests.some((request) =>
+                request.recipientEmail === recipientEmail && request.status === "accepted"
+            )
+                ? "You are already friends with this account."
+                : "You already have a pending request for this email."
+        );
+        return;
+    }
+
+    const submitButton = addFriendForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    showFriendFeedback("Sending friend request...");
+
+    try {
+        await addDoc(collection(db, "friendRequests"), {
+            senderUid: user.uid,
+            senderEmail: user.email,
+            senderName: user.displayName || user.email,
+            recipientEmail,
+            status: "pending",
+            createdAt: serverTimestamp()
+        });
+        friendEmailInput.value = "";
+        showFriendFeedback(`Friend request sent to ${recipientEmail}.`);
+    } catch (error) {
+        console.error("Failed to send friend request:", error);
+        showFriendFeedback(`Could not send friend request: ${error.message}`, true);
+    } finally {
+        submitButton.disabled = false;
+    }
 });
 
 
