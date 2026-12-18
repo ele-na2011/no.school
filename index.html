@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang = "en">
+<html lang="en">
     <head>
         <title>pomodoro</title>
-        <link rel = "stylesheet" href = "styles.css">
+        <link rel="stylesheet" href="styles.css">
         <script type="module" src="apps.js"></script>
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10,399 +10,394 @@
         <link rel="icon" type="image/png" href="caticon.jpg">
     </head>
     <body>
-        <main class = "appLayout">
+        <main class="appLayout">
             <div class="clockHolder">
-    <!-- Carousel Header / Toggle -->
-    <div class="carouselHeader">
-        <button type="button" class="carouselTab active" data-slide="0">Timer</button>
-        <button type="button" class="carouselTab" data-slide="1">Grades</button>
-        <button type="button" class="carouselTab" data-slide="2">Timelapse</button>    
-    </div>
-
-    <div class="carouselViewport" id="carouselViewport">
-        <!-- SLIDE 1: Your existing Pomodoro Timer -->
-        <div class="carouselSlide">
-            <h2 id="dateElement"></h2>
-            <h2 id="timeElement"></h2>
-
-            <div class="modeButtons" role="group" aria-label="Timer mode">
-                <button class="modeButton active" data-mode="focus" type="button" id="focusButton">Focus</button>
-                <button class="modeButton" data-mode="shortBreak" type="button" id="shortButton">Short break</button>
-                <button class="modeButton" data-mode="longBreak" type="button" id="longButton">Long break</button>
-            </div>
-            <h1 id="countdownTimer" aria-live="polite">25:00</h1>
-            <div class="progressTrack" aria-hidden="true">
-                <div id="progressBar" class="progressBar"></div>
-            </div>
-            <p id="timerStatus" class="timerStatus">Ready to focus</p>
-            <div class="timerActions">
-                <button id="bigButton" type="button">Start</button>
-                <button id="resetButton" type="button">Reset</button>
-            </div>
-            <p id="sessionCount" class="sessionCount">0 focus sessions completed</p>
-            <p>&copy; 2026 <a href="https://elenayang.ca" target="_blank" rel="noopener noreferrer">Elena Yang</a>. All rights reserved.</p>
-            <p>Find the github repository <a href="https://github.com" target="_blank" rel="noopener noreferrer">here</a>.</p>
-        </div>
-
-        <!-- SLIDE 2: Course & Self-Study Grade Tracker -->
-        <div class="carouselSlide gradeSlide">
-            <div class="gradeHeaderRow">
-                <h2>Courses &amp; Self-Study</h2>
-                <button type="button" id="openAddCourseBtn" class="miniPurpleBtn">+ Course</button>
-            </div>
-
-            <!-- Add Course Form (Hidden by default) -->
-            <form id="addCourseForm" class="inlineForm" hidden>
-                <input type="text" id="courseNameInput" placeholder="Course name (e.g. IB Math / AP Chem)" required>
-                <label class="selfStudyCheck">
-                    <input type="checkbox" id="isSelfStudyInput"> Self-study
-                </label>
-                <button type="submit" class="miniPurpleBtn">Add</button>
-            </form>
-
-            <div id="coursesContainer" class="coursesContainer"></div>
-        </div>
-
-        <div class="carouselSlide timelapseSlide">
-            <div class="timelapseHeaderRow">
-                <div>
-                    <h2>Study Timelapse</h2>
-                    <p class="timelapseSub">Record your study sessions.</p>
-                </div>   
-                <div class="totalLapsedBadge">
-                    <span id="totalLapsedDisplay">0h 00m</span>
-                    <small>time lapsed</small>
+                <!-- Carousel Header / Toggle -->
+                <div class="carouselHeader">
+                    <button type="button" class="carouselTab active" data-slide="0">Timer</button>
+                    <button type="button" class="carouselTab" data-slide="1">Grades</button>
+                    <button type="button" class="carouselTab" data-slide="2">Timelapse</button>
                 </div>
-                 
-            </div>
-            <div class="timelapseActions">
-                <label class="sr-only" for="timelapseMethodSelect">Recording method</label>
-                <select id="timelapseMethodSelect" class="miniPurpleBtn">
-                    <option value="">Record using...</option>
-                    <option value="phone">Link Phone</option>
-                    <option value="screen">Screen Record</option>
-                    <option value="webcam">Use Webcam</option>
-                </select>
-                <button type="button" id="toggleUploadBtn" class="miniPurpleBtn">Upload Lapse</button>
-            </div>
-            <div id="phoneLinkBox" class="phoneLinkBox" hidden>
-        <div class="phoneLinkTop">
-            <strong>Phone Camera Bridge</strong>
-            <span class="pairingCode" id="pairingCodeDisplay">CODE: #8492</span>
-        </div>
-        <p>Open this hub on your phone or scan/copy the link below to record a timelapse without distractions:</p>
-        <div class="linkCopyRow">
-            <input type="text" id="phoneSyncUrl" readonly>
-            <button type="button" id="copyPhoneUrlBtn" class="miniPurpleBtn">Copy</button>
-        </div>
-    </div>
 
-    <div id="timelapseRecordingPanel" class="timelapseRecordingPanel" hidden>
-        <video id="timelapseRecordingPreview" autoplay muted playsinline hidden></video>
-        <label for="timelapseRecordingTitle">Session title</label>
-        <input type="text" id="timelapseRecordingTitle" placeholder="Study session">
-        <div class="timelapseRecordingActions">
-            <button type="button" id="startTimelapseRecordingBtn" class="miniPurpleBtn">Start Recording</button>
-            <button type="button" id="stopTimelapseRecordingBtn" class="miniPurpleBtn" disabled>Stop &amp; Save</button>
-        </div>
-        <p id="timelapseRecordingStatus" role="status" aria-live="polite">Recording is saved in this browser's timelapse gallery.</p>
-    </div>
+                <div class="carouselViewport" id="carouselViewport">
+                    <!-- SLIDE 1: Your existing Pomodoro Timer -->
+                    <div class="carouselSlide">
+                        <h2 id="dateElement"></h2>
+                        <h2 id="timeElement"></h2>
 
-    <!-- Upload Timelapse Form (Hidden by default) -->
-    <form id="uploadTimelapseForm" class="inlineForm" hidden>
-        <input type="text" id="tlTitleInput" placeholder="Session title (e.g. Bio Notes)" required>
-        <input type="number" id="tlMinutesInput" placeholder="Mins studied" min="1" max="600" style="width: 90px;" required>
-        <input type="file" id="tlVideoInput" accept="video/*" required>
-        <button type="submit" class="miniPurpleBtn">Save Clip</button>
-    </form>
-
-    <!-- Video Collection Grid -->
-    <div id="timelapseGallery" class="timelapseGallery"></div>
-        </div>
-        <!-- SLIDE 4: FRIEND FULL PROFILE PROJECTION -->
-<div class="carouselSlide friendProfileSlide" id="friendProfileSlide" hidden>
-    <div class="fpHeader">
-        <button type="button" id="closeFriendProfileBtn" class="carouselSwitchBtn">&larr; Back</button>
-        <span class="fpBadge">Study Buddy Profile</span>
-    </div>
-
-    <div class="fpHero">
-        <img id="fpAvatar" src="caticon.jpg" alt="" referrerpolicy="no-referrer">
-        <div>
-            <h2 id="fpName">Friend Name</h2>
-            <p id="fpStatus" class="fpStatus">Locking in...</p>
-        </div>
-    </div>
-
-    <div class="fpStatsRow">
-        <div class="fpStatBox">
-            <strong id="fpTodayTime">0h 00m</strong>
-            <span>locked in today</span>
-        </div>
-        <div class="fpStatBox">
-            <strong id="fpTotalLapsed">0h 00m</strong>
-            <span>total lapsed</span>
-        </div>
-        <div class="fpStatBox">
-            <strong id="fpSessions">0</strong>
-            <span>sessions</span>
-        </div>
-    </div>
-
-    <div class="fpSection">
-        <h3>Public To-Do Preview</h3>
-        <div id="fpPublicTasks" class="fpPublicTasks">
-            <p class="friendsEmptyText">No public tasks shared right now.</p>
-        </div>
-    </div>
-</div>
-
-
-            <div class = "dashboardControls">
-            <div class = "dashboardTop">
-            <section class = "dailyFact" aria-labelledby = "dailyFactTitle">
-                <h2 id = "dailyFactTitle">Fact of the day</h2>
-                <p id = "dailyFactText" aria-live = "polite">Loading today's fact...</p>
-                <a id = "dailyFactSource" class = "dailyFactSource" href = "https://uselessfacts.jsph.pl/" target = "_blank" rel = "noopener noreferrer" hidden>Source</a>
-            </section>
-            <div class = "pillControls">
-            <details class = "soundControls">
-                <summary class = "dashboardButton">Sounds</summary>
-                <div class = "soundMenu" aria-label = "Background sound mixer">
-                    <button class = "windowCloseButton" type = "button" aria-label = "Close effects">&times;</button>
-                    <div class = "soundRow">
-                        <span>White Noise</span>
-                        <button class = "sound-button" data-sound = "white" type = "button" aria-pressed = "false">Play</button>
-                        <label class = "volumeControl">
-                            <span class = "sr-only">White Noise volume</span>
-                            <input class = "volumeSlider" data-sound = "white" type = "range" min = "0" max = "1" step = "0.01" value = "0.5">
-                        </label>
-                    </div>
-                    <div class = "soundRow">
-                        <span>Brown Noise</span>
-                        <button class = "sound-button" data-sound = "brown" type = "button" aria-pressed = "false">Play</button>
-                        <label class = "volumeControl">
-                            <span class = "sr-only">Brown Noise volume</span>
-                            <input class = "volumeSlider" data-sound = "brown" type = "range" min = "0" max = "1" step = "0.01" value = "0.5">
-                        </label>
-                    </div>
-                    <div class = "soundRow">
-                        <span>Pink Noise</span>
-                        <button class = "sound-button" data-sound = "pink" type = "button" aria-pressed = "false">Play</button>
-                        <label class = "volumeControl">
-                            <span class = "sr-only">Pink Noise volume</span>
-                            <input class = "volumeSlider" data-sound = "pink" type = "range" min = "0" max = "1" step = "0.01" value = "0.5">
-                        </label>
+                        <div class="modeButtons" role="group" aria-label="Timer mode">
+                            <button class="modeButton active" data-mode="focus" type="button" id="focusButton">Focus</button>
+                            <button class="modeButton" data-mode="shortBreak" type="button" id="shortButton">Short break</button>
+                            <button class="modeButton" data-mode="longBreak" type="button" id="longButton">Long break</button>
+                        </div>
+                        <h1 id="countdownTimer" aria-live="polite">25:00</h1>
+                        <div class="progressTrack" aria-hidden="true">
+                            <div id="progressBar" class="progressBar"></div>
+                        </div>
+                        <p id="timerStatus" class="timerStatus">Ready to focus</p>
+                        <div class="timerActions">
+                            <button id="bigButton" type="button">Start</button>
+                            <button id="resetButton" type="button">Reset</button>
+                        </div>
+                        <p id="sessionCount" class="sessionCount">0 focus sessions completed</p>
+                        <p>&copy; 2026 <a href="https://elenayang.ca" target="_blank" rel="noopener noreferrer">Elena Yang</a>. All rights reserved.</p>
+                        <p>Find the github repository <a href="https://github.com" target="_blank" rel="noopener noreferrer">here</a>.</p>
                     </div>
 
-                    <div class = "soundRow">
-                        <span>Rain Sounds</span>
-                        <button class = "sound-button" data-sound = "rain" type = "button" aria-pressed = "false">Play</button>
-                        <label class = "volumeControl">
-                            <span class = "sr-only">Rain Sounds volume</span>
-                            <input class = "volumeSlider" data-sound = "rain" type = "range" min = "0" max = "1" step = "0.01" value = "0.5">
-                        </label>
+                    <!-- SLIDE 2: Course & Self-Study Grade Tracker -->
+                    <div class="carouselSlide gradeSlide">
+                        <div class="gradeHeaderRow">
+                            <h2>Courses &amp; Self-Study</h2>
+                            <button type="button" id="openAddCourseBtn" class="miniPurpleBtn">+ Course</button>
+                        </div>
+
+                        <!-- Add Course Form (Hidden by default) -->
+                        <form id="addCourseForm" class="inlineForm" hidden>
+                            <input type="text" id="courseNameInput" placeholder="Course name (e.g. IB Math / AP Chem)" required>
+                            <label class="selfStudyCheck">
+                                <input type="checkbox" id="isSelfStudyInput"> Self-study
+                            </label>
+                            <button type="submit" class="miniPurpleBtn">Add</button>
+                        </form>
+
+                        <div id="coursesContainer" class="coursesContainer"></div>
                     </div>
 
-                    <div class = "soundRow">
-                        <span>Bird Sounds</span>
-                        <button class = "sound-button" data-sound = "birds" type = "button" aria-pressed = "false">Play</button>
-                        <label class = "volumeControl">
-                            <span class = "sr-only">Bird Sounds volume</span>
-                            <input class = "volumeSlider" data-sound = "birds" type = "range" min = "0" max = "1" step = "0.01" value = "0.5">
-                        </label>
+                    <div class="carouselSlide timelapseSlide">
+                        <div class="timelapseHeaderRow">
+                            <div>
+                                <h2>Study Timelapse</h2>
+                                <p class="timelapseSub">Record your study sessions.</p>
+                            </div>
+                            <div class="totalLapsedBadge">
+                                <span id="totalLapsedDisplay">0h 00m</span>
+                                <small>time lapsed</small>
+                            </div>
+
+                        </div>
+                        <div class="timelapseActions">
+                            <label class="sr-only" for="timelapseMethodSelect">Recording method</label>
+                            <select id="timelapseMethodSelect" class="miniPurpleBtn">
+                                <option value="">Record using...</option>
+                                <option value="phone">Link Phone</option>
+                                <option value="screen">Screen Record</option>
+                                <option value="webcam">Use Webcam</option>
+                            </select>
+                            <button type="button" id="toggleUploadBtn" class="miniPurpleBtn">Upload Lapse</button>
+                        </div>
+                        <div id="phoneLinkBox" class="phoneLinkBox" hidden>
+                            <div class="phoneLinkTop">
+                                <strong>Phone Camera Bridge</strong>
+                                <span class="pairingCode" id="pairingCodeDisplay">CODE: #8492</span>
+                            </div>
+                            <p>Open this hub on your phone or scan/copy the link below to record a timelapse without distractions:</p>
+                            <div class="linkCopyRow">
+                                <input type="text" id="phoneSyncUrl" readonly>
+                                <button type="button" id="copyPhoneUrlBtn" class="miniPurpleBtn">Copy</button>
+                            </div>
+                        </div>
+
+                        <div id="timelapseRecordingPanel" class="timelapseRecordingPanel" hidden>
+                            <video id="timelapseRecordingPreview" autoplay muted playsinline hidden></video>
+                            <label for="timelapseRecordingTitle">Session title</label>
+                            <input type="text" id="timelapseRecordingTitle" placeholder="Study session">
+                            <div class="timelapseRecordingActions">
+                                <button type="button" id="startTimelapseRecordingBtn" class="miniPurpleBtn">Start Recording</button>
+                                <button type="button" id="stopTimelapseRecordingBtn" class="miniPurpleBtn" disabled>Stop &amp; Save</button>
+                            </div>
+                            <p id="timelapseRecordingStatus" role="status" aria-live="polite">Recording is saved in this browser's timelapse gallery.</p>
+                        </div>
+
+                        <!-- Upload Timelapse Form (Hidden by default) -->
+                        <form id="uploadTimelapseForm" class="inlineForm" hidden>
+                            <input type="text" id="tlTitleInput" placeholder="Session title (e.g. Bio Notes)" required>
+                            <input type="number" id="tlMinutesInput" placeholder="Mins studied" min="1" max="600" style="width: 90px;" required>
+                            <input type="file" id="tlVideoInput" accept="video/*" required>
+                            <button type="submit" class="miniPurpleBtn">Save Clip</button>
+                        </form>
+
+                        <!-- Video Collection Grid -->
+                        <div id="timelapseGallery" class="timelapseGallery"></div>
+                    </div>
+                    <!-- SLIDE 4: FRIEND FULL PROFILE PROJECTION -->
+                    <div class="carouselSlide friendProfileSlide" id="friendProfileSlide" hidden>
+                        <div class="fpHeader">
+                            <button type="button" id="closeFriendProfileBtn" class="carouselSwitchBtn">&larr; Back</button>
+                            <span class="fpBadge">Study Buddy Profile</span>
+                        </div>
+
+                        <div class="fpHero">
+                            <img id="fpAvatar" src="caticon.jpg" alt="" referrerpolicy="no-referrer">
+                            <div>
+                                <h2 id="fpName">Friend Name</h2>
+                                <p id="fpStatus" class="fpStatus">Locking in...</p>
+                            </div>
+                        </div>
+
+                        <div class="fpStatsRow">
+                            <div class="fpStatBox">
+                                <strong id="fpTodayTime">0h 00m</strong>
+                                <span>locked in today</span>
+                            </div>
+                            <div class="fpStatBox">
+                                <strong id="fpTotalLapsed">0h 00m</strong>
+                                <span>total lapsed</span>
+                            </div>
+                            <div class="fpStatBox">
+                                <strong id="fpSessions">0</strong>
+                                <span>sessions</span>
+                            </div>
+                        </div>
+
+                        <div class="fpSection">
+                            <h3>Public To-Do Preview</h3>
+                            <div id="fpPublicTasks" class="fpPublicTasks">
+                                <p class="friendsEmptyText">No public tasks shared right now.</p>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class = "soundRow">
-                        <span>Keyboard Sounds</span>
-                        <button class = "sound-button" data-sound = "keyboard" type = "button" aria-pressed = "false">Play</button>
-                        <label class = "volumeControl">
-                            <span class = "sr-only">Keyboard Sounds volume</span>
-                            <input class = "volumeSlider" data-sound = "keyboard" type = "range" min = "0" max = "1" step = "0.01" value = "0.5">
-                        </label>
+                </div> <!-- .carouselViewport -->
+            </div> <!-- .clockHolder -->
+
+            <div class="dashboardControls">
+                <div class="dashboardTop">
+                    <section class="dailyFact" aria-labelledby="dailyFactTitle">
+                        <h2 id="dailyFactTitle">Fact of the day</h2>
+                        <p id="dailyFactText" aria-live="polite">Loading today's fact...</p>
+                        <a id="dailyFactSource" class="dailyFactSource" href="https://uselessfacts.jsph.pl/" target="_blank" rel="noopener noreferrer" hidden>Source</a>
+                    </section>
+                    <div class="pillControls">
+                        <details class="soundControls">
+                            <summary class="dashboardButton">Sounds</summary>
+                            <div class="soundMenu" aria-label="Background sound mixer">
+                                <button class="windowCloseButton" type="button" aria-label="Close effects">&times;</button>
+                                <div class="soundRow">
+                                    <span>White Noise</span>
+                                    <button class="sound-button" data-sound="white" type="button" aria-pressed="false">Play</button>
+                                    <label class="volumeControl">
+                                        <span class="sr-only">White Noise volume</span>
+                                        <input class="volumeSlider" data-sound="white" type="range" min="0" max="1" step="0.01" value="0.5">
+                                    </label>
+                                </div>
+                                <div class="soundRow">
+                                    <span>Brown Noise</span>
+                                    <button class="sound-button" data-sound="brown" type="button" aria-pressed="false">Play</button>
+                                    <label class="volumeControl">
+                                        <span class="sr-only">Brown Noise volume</span>
+                                        <input class="volumeSlider" data-sound="brown" type="range" min="0" max="1" step="0.01" value="0.5">
+                                    </label>
+                                </div>
+                                <div class="soundRow">
+                                    <span>Pink Noise</span>
+                                    <button class="sound-button" data-sound="pink" type="button" aria-pressed="false">Play</button>
+                                    <label class="volumeControl">
+                                        <span class="sr-only">Pink Noise volume</span>
+                                        <input class="volumeSlider" data-sound="pink" type="range" min="0" max="1" step="0.01" value="0.5">
+                                    </label>
+                                </div>
+
+                                <div class="soundRow">
+                                    <span>Rain Sounds</span>
+                                    <button class="sound-button" data-sound="rain" type="button" aria-pressed="false">Play</button>
+                                    <label class="volumeControl">
+                                        <span class="sr-only">Rain Sounds volume</span>
+                                        <input class="volumeSlider" data-sound="rain" type="range" min="0" max="1" step="0.01" value="0.5">
+                                    </label>
+                                </div>
+
+                                <div class="soundRow">
+                                    <span>Bird Sounds</span>
+                                    <button class="sound-button" data-sound="birds" type="button" aria-pressed="false">Play</button>
+                                    <label class="volumeControl">
+                                        <span class="sr-only">Bird Sounds volume</span>
+                                        <input class="volumeSlider" data-sound="birds" type="range" min="0" max="1" step="0.01" value="0.5">
+                                    </label>
+                                </div>
+
+                                <div class="soundRow">
+                                    <span>Keyboard Sounds</span>
+                                    <button class="sound-button" data-sound="keyboard" type="button" aria-pressed="false">Play</button>
+                                    <label class="volumeControl">
+                                        <span class="sr-only">Keyboard Sounds volume</span>
+                                        <input class="volumeSlider" data-sound="keyboard" type="range" min="0" max="1" step="0.01" value="0.5">
+                                    </label>
+                                </div>
+                            </div>
+
+                        </details>
+
+                        <div class="settingsControls">
+                            <button id="settingsButton" class="dashboardButton" type="button" aria-expanded="false" aria-controls="settingsMenu">Settings</button>
+                            <div class="settingsMenu" aria-label="Timer settings">
+                                <button class="windowCloseButton" type="button" aria-label="Close settings">&times;</button>
+                                <label for="focusDuration">Focus duration (minutes)</label>
+                                <input id="focusDuration" type="number" min="1" max="120" value="25">
+                                <label for="shortBreakDuration">Short break duration (minutes)</label>
+                                <input id="shortBreakDuration" type="number" min="1" max="30" value="5">
+                                <label for="longBreakDuration">Long break duration (minutes)</label>
+                                <input id="longBreakDuration" type="number" min="1" max="60" value="15">
+
+                                <p>background image</p>
+                                <div class="backgroundChoices" role="group" aria-label="Choose background">
+                                    <button class="backgroundButton" data-background="space" type="button" aria-pressed="false">Space</button>
+                                    <button class="backgroundButton" data-background="mountains" type="button" aria-pressed="false">Mountains</button>
+                                    <button class="backgroundButton" data-background="lake" type="button" aria-pressed="false">Lake</button>
+                                    <button class="backgroundButton" data-background="cybercity" type="button" aria-pressed="false">Cybercity</button>
+                                    <button class="backgroundButton" data-background="forest" type="button" aria-pressed="false">Forest</button>
+                                    <button class="backgroundButton" data-background="night city" type="button" aria-pressed="false">Night City</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="statsControls">
+                            <button id="statsButton" class="dashboardButton" type="button" aria-expanded="false" aria-controls="statsMenu">Stats</button>
+                            <div class="statsMenu" aria-label="Timer statistics">
+                                <button class="windowCloseButton" type="button" aria-label="Close stats">&times;</button>
+                                <div class="statsGrid">
+                                    <p><strong id="streakCount">0</strong><span>day streak</span></p>
+                                    <p><strong id="bestStreakCount">0</strong><span>best streak</span></p>
+                                    <p><strong id="totalSessionsCount">0</strong><span>total sessions</span></p>
+                                    <p><strong id="todaySessionsCount">0</strong><span>today</span></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="customControls">
+                            <button id="customButton" class="dashboardButton" type="button" aria-expanded="false" aria-controls="customMenu">FAQs</button>
+                            <div id="customMenu" class="customMenu" aria-label="Custom panel">
+                                <button class="windowCloseButton" type="button" aria-label="Close FAQs">&times;</button>
+                                <!-- Add your custom HTML and controls inside this panel. -->
+                                <h2>FAQs</h2>
+                                <p><strong>What is a pomodoro?</strong></p>
+                                <p>A pomodoro is a time management technique that uses a timer to break down work into intervals, traditionally 25 minutes in length, separated by short breaks.</p>
+                                <p><strong>How does it help with productivity?</strong></p>
+                                <p>The pomodoro technique helps with productivity by creating a structured approach to work, reducing procrastination, and improving focus.</p>
+                                <p><strong>What are all the noises for?</strong></p>
+                                <p>The different noises are designed to create a more immersive environment, helping you concentrate better and block out distractions.</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                
-            </details>
-
-            <div class = "settingsControls">
-                <button id = "settingsButton" class = "dashboardButton" type = "button" aria-expanded = "false" aria-controls = "settingsMenu">Settings</button>
-                <div class = "settingsMenu" aria-label = "Timer settings">
-                    <button class = "windowCloseButton" type = "button" aria-label = "Close settings">&times;</button>
-                    <label for = "focusDuration">Focus duration (minutes)</label>
-                    <input id = "focusDuration" type = "number" min = "1" max = "120" value = "25">
-                    <label for = "shortBreakDuration">Short break duration (minutes)</label>
-                    <input id = "shortBreakDuration" type = "number" min = "1" max = "30" value = "5">
-                    <label for = "longBreakDuration">Long break duration (minutes)</label>
-                    <input id = "longBreakDuration" type = "number" min = "1" max = "60" value = "15">
-
-                    <p>background image</p>
-                    <div class = "backgroundChoices" role = "group" aria-label = "Choose background">
-                        <button class = "backgroundButton" data-background = "space" type = "button" aria-pressed = "false">Space</button>
-                        <button class = "backgroundButton" data-background = "mountains" type = "button" aria-pressed = "false">Mountains</button>
-                        <button class = "backgroundButton" data-background = "lake" type = "button" aria-pressed = "false">Lake</button>
-                        <button class = "backgroundButton" data-background = "cybercity" type = "button" aria-pressed = "false">Cybercity</button>
-                        <button class = "backgroundButton" data-background = "forest" type = "button" aria-pressed = "false">Forest</button>
-                        <button class = "backgroundButton" data-background = "night city" type = "button" aria-pressed = "false">Night City</button>
-                    </div>
-                </div>
-            </div>
-
-            <div class = "statsControls">
-                <button id = "statsButton" class = "dashboardButton" type = "button" aria-expanded = "false" aria-controls = "statsMenu">Stats</button>
-                <div class = "statsMenu" aria-label = "Timer statistics">
-                    <button class = "windowCloseButton" type = "button" aria-label = "Close stats">&times;</button>
-                    <div class = "statsGrid">
-                        <p><strong id = "streakCount">0</strong><span>day streak</span></p>
-                        <p><strong id = "bestStreakCount">0</strong><span>best streak</span></p>
-                        <p><strong id = "totalSessionsCount">0</strong><span>total sessions</span></p>
-                        <p><strong id = "todaySessionsCount">0</strong><span>today</span></p>
-                    </div>
-                </div>
-            </div>
-
-            <div class = "customControls">
-                <button id = "customButton" class = "dashboardButton" type = "button" aria-expanded = "false" aria-controls = "customMenu">FAQs</button>
-                <div id = "customMenu" class = "customMenu" aria-label = "Custom panel">
-                    <button class = "windowCloseButton" type = "button" aria-label = "Close FAQs">&times;</button>
-                    <!-- Add your custom HTML and controls inside this panel. -->
-                    <h2>FAQs</h2>
-                    <p><strong>What is a pomodoro?</strong></p>
-                    <p>A pomodoro is a time management technique that uses a timer to break down work into intervals, traditionally 25 minutes in length, separated by short breaks.</p>
-                    <p><strong>How does it help with productivity?</strong></p>
-                    <p>The pomodoro technique helps with productivity by creating a structured approach to work, reducing procrastination, and improving focus.</p>
-                    <p><strong>What are all the noises for?</strong></p>
-                    <p>The different noises are designed to create a more immersive environment, helping you concentrate better and block out distractions.</p>
-                </div>
-            </div>
-            </div>
-            </div>
 
                 <div class="todoList">
-    <div class="todo-header">
-        <h2>To-Do</h2>
-        <div class="todo-header-right">
-            <span id="daily-study-total" class="study-badge" title="Total studied today">0h 00m</span>
-            <div class="notif-wrapper">
-               <button type="button" id="notif-btn" class="notif-btn" aria-label="Notifications">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-    </svg>
-    <span id="notif-dot" class="notif-dot" hidden></span>
-</button>
+                    <div class="todo-header">
+                        <h2>To-Do</h2>
+                        <div class="todo-header-right">
+                            <span id="daily-study-total" class="study-badge" title="Total studied today">0h 00m</span>
+                            <div class="notif-wrapper">
+                                <button type="button" id="notif-btn" class="notif-btn" aria-label="Notifications">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                                    </svg>
+                                    <span id="notif-dot" class="notif-dot" hidden></span>
+                                </button>
 
-                <div id="notif-dropdown" class="notif-dropdown" hidden>
-                    <p class="notif-empty">No nudges yet!</p>
+                                <div id="notif-dropdown" class="notif-dropdown" hidden>
+                                    <p class="notif-empty">No nudges yet!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="block-list"></div>
                 </div>
-            </div>
-        </div>
-    </div>
-    <div id="block-list"></div>
-</div>
-<div class="friendsCard">
-    <div class="friendsHeader">
-        <h2>Friends</h2>
-        <div class="friendsAuthBox">
-            <button id="googleLoginBtn" class="friendsSignInBtn" type="button">Sign in</button>
-            <div id="userProfilePill" class="userProfilePill" hidden>
-                <img id="userAvatar" src="" alt="Profile" referrerpolicy="no-referrer">
-                <span id="userName">User</span>
-                <button id="googleLogoutBtn" type="button" title="Sign out">&times;</button>
-            </div>
-        </div>
-    </div>
+                <div class="friendsCard">
+                    <div class="friendsHeader">
+                        <h2>Friends</h2>
+                        <div class="friendsAuthBox">
+                            <button id="googleLoginBtn" class="friendsSignInBtn" type="button">Sign in</button>
+                            <div id="userProfilePill" class="userProfilePill" hidden>
+                                <img id="userAvatar" src="" alt="Profile" referrerpolicy="no-referrer">
+                                <span id="userName">User</span>
+                                <button id="googleLogoutBtn" type="button" title="Sign out">&times;</button>
+                            </div>
+                        </div>
+                    </div>
 
-    <!-- Signed-out state -->
-    <p class="friendsEmptyText" id="friendsSignedOutMsg">Sign in with Google to add study buddies!</p>
+                    <!-- Signed-out state -->
+                    <p class="friendsEmptyText" id="friendsSignedOutMsg">Sign in with Google to add study buddies!</p>
 
-    <!-- Signed-in interactive UI -->
-    <div id="friendsInteractiveArea" hidden>
-        <form id="addFriendForm" class="addFriendForm">
-            <input type="email" id="friendEmailInput" placeholder="Friend's Google email..." required>
-            <button type="submit" class="miniPurpleBtn">+ Add</button>
-        </form>
-        <p id="friendFeedbackMsg" class="friendFeedbackMsg" hidden></p>
+                    <!-- Signed-in interactive UI -->
+                    <div id="friendsInteractiveArea" hidden>
+                        <form id="addFriendForm" class="addFriendForm">
+                            <input type="email" id="friendEmailInput" placeholder="Friend's Google email..." required>
+                            <button type="submit" class="miniPurpleBtn">+ Add</button>
+                        </form>
+                        <p id="friendFeedbackMsg" class="friendFeedbackMsg" hidden></p>
 
-        <section id="incomingFriendRequestsSection" class="friendSection" hidden>
-            <h3>Incoming requests</h3>
-            <div id="incomingFriendRequests" class="friendRows"></div>
-        </section>
+                        <section id="incomingFriendRequestsSection" class="friendSection" hidden>
+                            <h3>Incoming requests</h3>
+                            <div id="incomingFriendRequests" class="friendRows"></div>
+                        </section>
 
-        <section id="outgoingFriendRequestsSection" class="friendSection" hidden>
-            <h3>Sent requests</h3>
-            <div id="outgoingFriendRequests" class="friendRows"></div>
-        </section>
+                        <section id="outgoingFriendRequestsSection" class="friendSection" hidden>
+                            <h3>Sent requests</h3>
+                            <div id="outgoingFriendRequests" class="friendRows"></div>
+                        </section>
 
-        <section class="friendSection">
-            <h3>Friends</h3>
-            <!-- Horizontal Friends Avatar Row -->
-<div id="friendsAvatarRow" class="friendsAvatarRow"></div>
+                        <section class="friendSection">
+                            <h3>Friends</h3>
+                            <!-- Horizontal Friends Avatar Row -->
+                            <div id="friendsAvatarRow" class="friendsAvatarRow"></div>
 
-<!-- Selected Friend Mini Card (Shows on click) -->
-<div id="selectedFriendCard" class="selectedFriendCard" hidden title="Click to project full profile">
-    <div class="sfTop">
-        
-            <strong id="sfName">Friend</strong>
-            <span id="sfTimeToday" class="sfTimeBadge">0h 00m today</span>
-        </div>
-        <button type="button" id="unfriendBtn" class="unfriendBtn" title="Unfriend">Unfriend</button>
-    </div>
-    <div class="sfBottom">
-        <span id="sfStatusQuote" class="sfStatusQuote">Ready to lock in</span>
-        <span class="sfOpenHint">Full profile &rarr;</span>
-    </div>
-</div>
+                            <!-- Selected Friend Mini Card (Shows on click) -->
+                            <div id="selectedFriendCard" class="selectedFriendCard" hidden title="Click to project full profile">
+                                <div class="sfTop">
+                                    <div class="sfIdentity">
+                                        <strong id="sfName">Friend</strong>
+                                        <span id="sfTimeToday" class="sfTimeBadge">0h 00m today</span>
+                                    </div>
+                                    <button type="button" id="unfriendBtn" class="unfriendBtn" title="Unfriend">Unfriend</button>
+                                </div>
+                                <div class="sfBottom">
+                                    <span id="sfStatusQuote" class="sfStatusQuote">Ready to lock in</span>
+                                    <span class="sfOpenHint">Full profile &rarr;</span>
+                                </div>
+                            </div>
 
-        </section>
-    </div>
-</div>
-
-
-
+                        </section>
+                    </div>
                 </div>
-                </div>
-            </div>
-            </div>
+
+            </div> <!-- .dashboardControls -->
         </main>
 
-        <audio id = "whiteNoiseAudio" loop>
-            <source src = "white noise.mp3" type = "audio/mpeg">
+        <audio id="whiteNoiseAudio" loop>
+            <source src="white noise.mp3" type="audio/mpeg">
             your browser does not support the audio element
         </audio>
 
-        <audio id = "brownNoiseAudio" loop>
-            <source src = "Brown Noise.mp3" type = "audio/mpeg">
+        <audio id="brownNoiseAudio" loop>
+            <source src="Brown Noise.mp3" type="audio/mpeg">
             your browser does not support the audio element
         </audio>
 
-        <audio id = "pinkNoiseAudio" loop>
-            <source src = "pink noise.mp3" type = "audio/mpeg">
+        <audio id="pinkNoiseAudio" loop>
+            <source src="pink noise.mp3" type="audio/mpeg">
             your browser does not support the audio element
         </audio>
 
-        <audio id = "rainSoundAudio" loop>
-            <source src = "rain sounds.mp3" type = "audio/mpeg">
+        <audio id="rainSoundAudio" loop>
+            <source src="rain sounds.mp3" type="audio/mpeg">
             your browser does not support the audio element
         </audio>
 
-        <audio id = "birdSoundAudio" loop>
-            <source src = "bird sounds.mp3" type = "audio/mpeg">
+        <audio id="birdSoundAudio" loop>
+            <source src="bird sounds.mp3" type="audio/mpeg">
             your browser does not support the audio element
         </audio>
 
-        <audio id = "keyboardSoundAudio" loop>
-            <source src = "keyboard sounds.mp3" type = "audio/mpeg">
+        <audio id="keyboardSoundAudio" loop>
+            <source src="keyboard sounds.mp3" type="audio/mpeg">
             your browser does not support the audio element
         </audio>
 
         <!-- Add your timer-finished audio file here and update the src filename. -->
-        <audio id = "timerCompleteAudio">
-            <source src = "metalpipe.mp3" type = "audio/mpeg">
+        <audio id="timerCompleteAudio">
+            <source src="metalpipe.mp3" type="audio/mpeg">
             your browser does not support the audio element
         </audio>
 
-        
-        
     </body>
 </html>
