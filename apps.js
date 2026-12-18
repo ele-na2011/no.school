@@ -74,6 +74,141 @@ googleLogoutBtn.addEventListener("click", async () => {
     }
 });
 
+const friendsAvatarRow = document.getElementById("friendsAvatarRow");
+const selectedFriendCard = document.getElementById("selectedFriendCard");
+const sfName = document.getElementById("sfName");
+const sfTimeToday = document.getElementById("sfTimeToday");
+const sfStatusQuote = document.getElementById("sfStatusQuote");
+const unfriendBtn = document.getElementById("unfriendBtn");
+const viewFullProfileBtn = document.getElementById("viewFullProfileBtn");
+
+// Slide 4 (Friend Full Profile) elements
+const closeFriendProfileBtn = document.getElementById("closeFriendProfileBtn");
+const fpAvatar = document.getElementById("fpAvatar");
+const fpName = document.getElementById("fpName");
+const fpStatus = document.getElementById("fpStatus");
+const fpTodayTime = document.getElementById("fpTodayTime");
+const fpTotalLapsed = document.getElementById("fpTotalLapsed");
+const fpSessions = document.getElementById("fpSessions");
+const fpPublicTasks = document.getElementById("fpPublicTasks");
+
+let activeFriendUid = null;
+let activeFriendData = null;
+
+function formatFriendSeconds(secs = 0) {
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    return `${h}h ${String(m).padStart(2, "0")}m`;
+}
+
+// Project friend's full profile onto Slide 4 of the main card
+viewFullProfileBtn.addEventListener("click", () => {
+    if (!activeFriendData) return;
+
+    fpAvatar.src = activeFriendData.photoURL || "caticon.jpg";
+    fpName.textContent = activeFriendData.name || "Study Buddy";
+    fpStatus.textContent = activeFriendData.statusQuote || "Locked in & studying";
+
+    const isToday = activeFriendData.todayDate === new Date().toDateString();
+    fpTodayTime.textContent = formatFriendSeconds(isToday ? activeFriendData.todaySeconds : 0);
+    fpTotalLapsed.textContent = formatFriendSeconds((activeFriendData.totalLapsedMinutes || 0) * 60);
+    fpSessions.textContent = activeFriendData.totalSessions || 0;
+
+    fpPublicTasks.innerHTML = "";
+    const tasks = activeFriendData.publicTasks || [];
+    if (tasks.length === 0) {
+        fpPublicTasks.innerHTML = `<p class="friendsEmptyText">No public tasks shared right now.</p>`;
+    } else {
+        tasks.forEach((t) => {
+            const div = document.createElement("div");
+            div.className = `fpTaskItem ${t.completed ? "done" : ""}`;
+            div.textContent = `${t.completed ? "✓" : "○"} ${t.text}`;
+            fpPublicTasks.appendChild(div);
+        });
+    }
+
+    // Slide main carousel to Slide 4 (index 3)
+    carouselViewport.scrollTo({
+        left: 3 * carouselViewport.clientWidth,
+        behavior: "smooth"
+    });
+});
+
+closeFriendProfileBtn.addEventListener("click", () => {
+    carouselViewport.scrollTo({
+        left: 0,
+        behavior: "smooth"
+    });
+});
+
+// Unfriend button
+unfriendBtn.addEventListener("click", async () => {
+    const user = window.currentUser;
+    if (!user || !activeFriendUid) return;
+
+    await deleteDoc(doc(db, "users", user.uid, "friends", activeFriendUid));
+    await deleteDoc(doc(db, "users", activeFriendUid, "friends", user.uid));
+
+    activeFriendUid = null;
+    activeFriendData = null;
+    selectedFriendCard.hidden = true;
+    showFriendFeedback("Unfriended.");
+});
+
+// Inside onAuthStateChanged(auth, async (user) => { ... }), replace unsubFriends with:
+unsubFriends = onSnapshot(collection(db, "users", user.uid, "friends"), (snapshot) => {
+    friendsAvatarRow.innerHTML = "";
+
+    if (snapshot.empty) {
+        selectedFriendCard.hidden = true;
+        friendsAvatarRow.innerHTML = `<p class="friendsEmptyText">No friends yet—enter an email above!</p>`;
+        return;
+    }
+
+    snapshot.forEach((docSnap) => {
+        const friend = docSnap.data();
+        const firstName = (friend.name || "Friend").split(" ")[0];
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `friendAvatarItem ${activeFriendUid === friend.uid ? "active" : ""}`;
+        btn.innerHTML = `
+            <img src="${friend.photoURL || 'caticon.jpg'}" alt="${firstName}" referrerpolicy="no-referrer">
+            <span>${firstName}</span>
+        `;
+
+        btn.addEventListener("click", async () => {
+            // Toggle off if clicking the already-selected friend
+            if (activeFriendUid === friend.uid && !selectedFriendCard.hidden) {
+                selectedFriendCard.hidden = true;
+                btn.classList.remove("active");
+                activeFriendUid = null;
+                return;
+            }
+
+            document.querySelectorAll(".friendAvatarItem").forEach((el) => el.classList.remove("active"));
+            btn.classList.add("active");
+            activeFriendUid = friend.uid;
+
+            // Fetch live stats from friend's user document
+            const liveSnap = await getDoc(doc(db, "users", friend.uid));
+            activeFriendData = liveSnap.exists() ? { ...friend, ...liveSnap.data() } : friend;
+
+            const isToday = activeFriendData.todayDate === new Date().toDateString();
+            sfName.textContent = activeFriendData.name || firstName;
+            sfTimeToday.textContent = `${formatFriendSeconds(isToday ? activeFriendData.todaySeconds : 0)} today`;
+            sfStatusQuote.textContent = activeFriendData.statusQuote
+                ? `"${activeFriendData.statusQuote}"`
+                : "Ready to lock in";
+
+            selectedFriendCard.hidden = false;
+        });
+
+        friendsAvatarRow.appendChild(btn);
+    });
+});
+
+
 onAuthStateChanged(auth, (user) => {
     window.currentUser = user;
     if (user) {
@@ -726,6 +861,21 @@ function saveState() {
       blocks
     })
   );
+
+  // Add inside saveState() right after localStorage.setItem(...)
+if (window.currentUser && typeof db !== "undefined") {
+    const publicTasks = blocks
+        .filter((b) => !b.isPrivate && !b.isHeading && b.text.trim() !== "")
+        .map((b) => ({ text: b.text, completed: b.completed }));
+
+    setDoc(doc(db, "users", window.currentUser.uid), {
+        todaySeconds: totalSecondsToday,
+        todayDate: lastSavedDate,
+        totalSessions: progress?.totalSessions || 0,
+        publicTasks
+    }, { merge: true }).catch(() => {});
+}
+
 }
 
 // Start or stop the live stopwatch based on whether any task toggle is ON

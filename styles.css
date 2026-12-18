@@ -1640,3 +1640,234 @@ input[type="range"] {
     opacity: 0.75;
     text-align: center;
 }
+
+/* --- HORIZONTAL FRIENDS PFP ROW & MINI CARD --- */
+.friendsCard {
+    max-height: 245px;
+}
+
+.friendsAvatarRow {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    overflow-x: auto;
+    padding: 0.25rem 0.15rem 0.45rem;
+    scrollbar-width: thin;
+}
+
+.friendAvatarItem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: #5b2c83;
+    flex-shrink: 0;
+    width: 48px;
+}
+
+.friendAvatarItem img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2px solid rgba(91, 44, 131, 0.45);
+    object-fit: cover;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.friendAvatarItem:hover img,
+.friendAvatarItem.active img {
+    transform: translateY(-2px);
+    border-color: #7b4db5;
+    box-shadow: 0 0 0 2px rgba(123, 77, 181, 0.35);
+}
+
+.friendAvatarItem span {
+    font-size: 0.68rem;
+    font-weight: 600;
+    width: 100%;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.selectedFriendCard {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(91, 44, 131, 0.35);
+    border-radius: 8px;
+    padding: 0.5rem 0.6rem;
+    margin-top: 0.25rem;
+    box-shadow: 2px 2px 0 #2b2a2a;
+}
+
+.selectedFriendCard[hidden] {
+    display: none;
+}
+
+.sfTop {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.25rem;
+}
+
+.sfIdentity {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.sfIdentity strong {
+    font-size: 0.82rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sfTimeBadge {
+    background: rgba(123, 77, 181, 0.2);
+    border-radius: 999px;
+    padding: 0.1rem 0.45rem;
+    font-size: 0.66rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.sfStatusQuote {
+    margin: 0 0 0.45rem;
+    font-size: 0.7rem;
+    font-style: italic;
+    opacity: 0.85;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.unfriendBtn {
+    background: rgba(239, 68, 68, 0.14);
+    color: #b91c1c;
+    border: 1px solid rgba(185, 28, 28, 0.35);
+    border-radius: 5px;
+    padding: 0.15rem 0.4rem;
+    font-size: 0.65rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.unfriendBtn:hover {
+    background: #dc2626;
+    color: #fff;
+}
+
+/* --- SLIDE 4: FRIEND FULL PROFILE PROJECTION --- */
+.friendProfileSlide {
+    text-align: left;
+}
+
+.fpHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.fpBadge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: rgba(123, 77, 181, 0.2);
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+}
+
+.fpHero {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(91, 44, 131, 0.35);
+    border-radius: 10px;
+    padding: 0.7rem;
+    margin-bottom: 0.75rem;
+    box-shadow: 2px 2px 0 #2b2a2a;
+}
+
+.fpHero img {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px solid #5b2c83;
+    object-fit: cover;
+}
+
+.fpHero h2 {
+    margin: 0 0 0.2rem;
+    font-size: 1.15rem;
+    text-shadow: 1px 1px 0 #2b2a2a;
+}
+
+.fpStatus {
+    margin: 0;
+    font-size: 0.76rem;
+    opacity: 0.85;
+}
+
+.fpStatsRow {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.fpStatBox {
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(91, 44, 131, 0.3);
+    border-radius: 8px;
+    padding: 0.5rem;
+    text-align: center;
+    box-shadow: 2px 2px 0 #2b2a2a;
+}
+
+.fpStatBox strong {
+    display: block;
+    font-size: 0.95rem;
+    color: #5b2c83;
+}
+
+.fpStatBox span {
+    font-size: 0.65rem;
+    opacity: 0.8;
+}
+
+.fpSection h3 {
+    margin: 0 0 0.4rem;
+    font-size: 0.9rem;
+}
+
+.fpPublicTasks {
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(91, 44, 131, 0.3);
+    border-radius: 8px;
+    padding: 0.55rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.78rem;
+}
+
+.fpTaskItem {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.fpTaskItem.done {
+    text-decoration: line-through;
+    opacity: 0.55;
+}
