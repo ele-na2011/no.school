@@ -9,13 +9,16 @@ import {
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
+  getDoc,
   getFirestore,
   onSnapshot,
   query,
   serverTimestamp,
-  updateDoc,
-  where
+  setDoc,
+  where,
+  writeBatch
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 // Paste your Firebase config from Project Settings here:
@@ -49,14 +52,18 @@ const incomingFriendRequestsSection = document.getElementById("incomingFriendReq
 const incomingFriendRequestsList = document.getElementById("incomingFriendRequests");
 const outgoingFriendRequestsSection = document.getElementById("outgoingFriendRequestsSection");
 const outgoingFriendRequestsList = document.getElementById("outgoingFriendRequests");
-const friendsList = document.getElementById("friendsList");
+const bellDropdown = document.getElementById("notif-dropdown");
+const bellDot = document.getElementById("notif-dot");
 
 // Store current user globally so To-Do, Friends, and Courses can use it later
 window.currentUser = null;
 let incomingFriendRequests = [];
 let outgoingFriendRequests = [];
-let unsubscribeIncomingFriendRequests = null;
-let unsubscribeOutgoingFriendRequests = null;
+let currentFriendUids = new Set();
+let unsubRequests = null;
+let unsubOutgoingRequests = null;
+let unsubFriends = null;
+let userProfileReady = false;
 
 googleLoginBtn.addEventListener("click", async () => {
     try {
@@ -78,6 +85,8 @@ googleLogoutBtn.addEventListener("click", async () => {
 
 onAuthStateChanged(auth, async (user) => {
     window.currentUser = user;
+    userProfileReady = false;
+    showFriendFeedback("");
 
     const friendsAvatarRow = document.getElementById("friendsAvatarRow");
     const selectedFriendCard = document.getElementById("selectedFriendCard");
@@ -142,17 +151,29 @@ onAuthStateChanged(auth, async (user) => {
     if (unfriendBtn) {
         unfriendBtn.onclick = async () => {
             if (!user || !activeFriendUid) return;
-            await deleteDoc(doc(db, "users", user.uid, "friends", activeFriendUid));
-            await deleteDoc(doc(db, "users", activeFriendUid, "friends", user.uid));
-            activeFriendUid = null;
-            activeFriendData = null;
-            selectedFriendCard.hidden = true;
-            showFriendFeedback("Unfriended.");
+            try {
+                const batch = writeBatch(db);
+                batch.delete(doc(db, "users", user.uid, "friends", activeFriendUid));
+                batch.delete(doc(db, "users", activeFriendUid, "friends", user.uid));
+                await batch.commit();
+                activeFriendUid = null;
+                activeFriendData = null;
+                selectedFriendCard.hidden = true;
+                showFriendFeedback("Unfriended.");
+            } catch (error) {
+                console.error("Could not unfriend this account:", error);
+                showFriendFeedback(`Could not unfriend this account: ${error.message}`, true);
+            }
         };
     }
 
     if (unsubRequests) { unsubRequests(); unsubRequests = null; }
+    if (unsubOutgoingRequests) { unsubOutgoingRequests(); unsubOutgoingRequests = null; }
     if (unsubFriends) { unsubFriends(); unsubFriends = null; }
+    incomingFriendRequests = [];
+    outgoingFriendRequests = [];
+    currentFriendUids = new Set();
+    renderFriendRequests();
 
     if (user) {
         const displayName = user.displayName || "Student";
@@ -165,91 +186,144 @@ onAuthStateChanged(auth, async (user) => {
         friendsSignedOutMsg.hidden = true;
         friendsInteractiveArea.hidden = false;
 
-        await setDoc(doc(db, "users", user.uid), {
+        if (!user.email) {
+            showFriendFeedback("Your Google account must have an email address to use Friends.", true);
+            return;
+        }
+
+        const profile = {
             uid: user.uid,
             name: displayName,
             email: user.email.toLowerCase(),
             photoURL: user.photoURL || "caticon.jpg"
-        }, { merge: true });
+        };
+        try {
+            await Promise.all([
+                setDoc(doc(db, "users", user.uid), profile, { merge: true }),
+                setDoc(doc(db, "userDirectory", user.email.toLowerCase()), {
+                    ...profile,
+                    email: user.email
+                }, { merge: true })
+            ]);
+        } catch (error) {
+            console.error("Could not sync your Firebase profile:", error);
+            showFriendFeedback(`Could not sync your profile: ${error.message}`, true);
+            return;
+        }
+        if (auth.currentUser?.uid !== user.uid) return;
+        userProfileReady = true;
 
-        // Incoming requests -> To-Do Notification Bell
+        // Incoming requests appear in both the friends panel and notification bell.
         const reqQuery = query(
             collection(db, "friendRequests"),
-            where("toUid", "==", user.uid),
-            where("status", "==", "pending")
+            where("toUid", "==", user.uid)
         );
 
         unsubRequests = onSnapshot(reqQuery, (snapshot) => {
-            bellDropdown.innerHTML = "";
-            if (snapshot.empty) {
+            incomingFriendRequests = snapshot.docs
+                .map((requestDoc) => ({ id: requestDoc.id, ...requestDoc.data() }))
+                .filter((request) => request.status === "pending");
+            renderFriendRequests();
+
+            bellDropdown.replaceChildren();
+            if (incomingFriendRequests.length === 0) {
                 bellDot.hidden = true;
-                bellDropdown.innerHTML = `<p class="notif-empty">No nudges or requests yet!</p>`;
+                const emptyMessage = document.createElement("p");
+                emptyMessage.className = "notif-empty";
+                emptyMessage.textContent = "No nudges or requests yet!";
+                bellDropdown.appendChild(emptyMessage);
                 return;
             }
 
             bellDot.hidden = false;
-            snapshot.forEach((docSnap) => {
-                const req = docSnap.data();
+            incomingFriendRequests.forEach((req) => {
                 const item = document.createElement("div");
                 item.className = "notif-req-row";
-                item.innerHTML = `
-                    <div class="notif-req-info">
-                        <img src="${req.fromPhoto || 'caticon.jpg'}" alt="" referrerpolicy="no-referrer">
-                        <span class="notif-req-text"><strong>${req.fromName}</strong> sent a friend request</span>
-                    </div>
-                    <div class="friendRowActions">
-                        <button type="button" class="acceptReqBtn" title="Accept">&#10003;</button>
-                        <button type="button" class="declineReqBtn" title="Decline">&times;</button>
-                    </div>
-                `;
+                const info = document.createElement("div");
+                info.className = "notif-req-info";
+                const avatar = document.createElement("img");
+                avatar.src = req.fromPhoto || "caticon.jpg";
+                avatar.alt = "";
+                avatar.referrerPolicy = "no-referrer";
+                const text = document.createElement("span");
+                text.className = "notif-req-text";
+                const senderName = document.createElement("strong");
+                senderName.textContent = req.fromName || req.fromEmail;
+                text.append(senderName, document.createTextNode(" sent a friend request"));
+                info.append(avatar, text);
 
-                item.querySelector(".acceptReqBtn").addEventListener("click", async (e) => {
-                    e.stopPropagation();
-                    await setDoc(doc(db, "users", user.uid, "friends", req.fromUid), {
-                        uid: req.fromUid,
-                        name: req.fromName,
-                        email: req.fromEmail,
-                        photoURL: req.fromPhoto || "caticon.jpg"
-                    });
-                    await setDoc(doc(db, "users", req.fromUid, "friends", user.uid), {
-                        uid: user.uid,
-                        name: displayName,
-                        email: user.email.toLowerCase(),
-                        photoURL: user.photoURL || "caticon.jpg"
-                    });
-                    await deleteDoc(doc(db, "friendRequests", docSnap.id));
+                const actions = document.createElement("div");
+                actions.className = "friendRowActions";
+                const acceptButton = document.createElement("button");
+                acceptButton.type = "button";
+                acceptButton.className = "acceptReqBtn";
+                acceptButton.title = "Accept";
+                acceptButton.textContent = "✓";
+                const declineButton = document.createElement("button");
+                declineButton.type = "button";
+                declineButton.className = "declineReqBtn";
+                declineButton.title = "Decline";
+                declineButton.textContent = "×";
+                actions.append(acceptButton, declineButton);
+                item.append(info, actions);
+
+                acceptButton.addEventListener("click", async (event) => {
+                    event.stopPropagation();
+                    await respondToFriendRequest(req, "accepted");
                 });
-
-                item.querySelector(".declineReqBtn").addEventListener("click", async (e) => {
-                    e.stopPropagation();
-                    await deleteDoc(doc(db, "friendRequests", docSnap.id));
+                declineButton.addEventListener("click", async (event) => {
+                    event.stopPropagation();
+                    await respondToFriendRequest(req, "declined");
                 });
-
                 bellDropdown.appendChild(item);
             });
+        }, (error) => {
+            console.error("Could not load incoming friend requests:", error);
+            showFriendFeedback(`Could not load incoming requests: ${error.message}`, true);
+        });
+
+        const outgoingQuery = query(
+            collection(db, "friendRequests"),
+            where("fromUid", "==", user.uid)
+        );
+        unsubOutgoingRequests = onSnapshot(outgoingQuery, (snapshot) => {
+            outgoingFriendRequests = snapshot.docs
+                .map((requestDoc) => ({ id: requestDoc.id, ...requestDoc.data() }))
+                .filter((request) => request.status === "pending");
+            renderFriendRequests();
+        }, (error) => {
+            console.error("Could not load sent friend requests:", error);
+            showFriendFeedback(`Could not load sent requests: ${error.message}`, true);
         });
 
         // Friends PFP Row + Mini Card
         unsubFriends = onSnapshot(collection(db, "users", user.uid, "friends"), (snapshot) => {
-            friendsAvatarRow.innerHTML = "";
+            friendsAvatarRow.replaceChildren();
+            currentFriendUids = new Set(snapshot.docs.map((friendDoc) => friendDoc.id));
 
             if (snapshot.empty) {
                 selectedFriendCard.hidden = true;
-                friendsAvatarRow.innerHTML = `<p class="friendsEmptyText">No friends yet—enter an email above!</p>`;
+                const emptyMessage = document.createElement("p");
+                emptyMessage.className = "friendsEmptyText";
+                emptyMessage.textContent = "No friends yet—enter an email above!";
+                friendsAvatarRow.appendChild(emptyMessage);
                 return;
             }
 
             snapshot.forEach((docSnap) => {
-                const friend = docSnap.data();
+                const friend = { uid: docSnap.id, ...docSnap.data() };
                 const firstName = (friend.name || "Friend").split(" ")[0];
 
                 const btn = document.createElement("button");
                 btn.type = "button";
                 btn.className = `friendAvatarItem ${activeFriendUid === friend.uid ? "active" : ""}`;
-                btn.innerHTML = `
-                    <img src="${friend.photoURL || 'caticon.jpg'}" alt="${firstName}" referrerpolicy="no-referrer">
-                    <span>${firstName}</span>
-                `;
+                const avatar = document.createElement("img");
+                avatar.src = friend.photoURL || "caticon.jpg";
+                avatar.alt = firstName;
+                avatar.referrerPolicy = "no-referrer";
+                const name = document.createElement("span");
+                name.textContent = firstName;
+                btn.append(avatar, name);
 
                 btn.addEventListener("click", async () => {
                     if (activeFriendUid === friend.uid && !selectedFriendCard.hidden) {
@@ -263,8 +337,14 @@ onAuthStateChanged(auth, async (user) => {
                     btn.classList.add("active");
                     activeFriendUid = friend.uid;
 
-                    const liveSnap = await getDoc(doc(db, "users", friend.uid));
-                    activeFriendData = liveSnap.exists() ? { ...friend, ...liveSnap.data() } : friend;
+                    try {
+                        const liveSnap = await getDoc(doc(db, "users", friend.uid));
+                        activeFriendData = liveSnap.exists() ? { ...friend, ...liveSnap.data() } : friend;
+                    } catch (error) {
+                        console.error("Could not load friend profile:", error);
+                        showFriendFeedback(`Could not load friend profile: ${error.message}`, true);
+                        return;
+                    }
 
                     const isToday = activeFriendData.todayDate === new Date().toDateString();
                     sfName.textContent = activeFriendData.name || firstName;
@@ -278,6 +358,9 @@ onAuthStateChanged(auth, async (user) => {
 
                 friendsAvatarRow.appendChild(btn);
             });
+        }, (error) => {
+            console.error("Could not load your friends:", error);
+            showFriendFeedback(`Could not load friends: ${error.message}`, true);
         });
 
     } else {
@@ -288,10 +371,14 @@ onAuthStateChanged(auth, async (user) => {
 
         friendsSignedOutMsg.hidden = false;
         friendsInteractiveArea.hidden = true;
-        selectedFriendCard.hidden = true;
+        if (selectedFriendCard) selectedFriendCard.hidden = true;
         activeFriendUid = null;
         bellDot.hidden = true;
-        bellDropdown.innerHTML = `<p class="notif-empty">Sign in to see notifications!</p>`;
+        bellDropdown.replaceChildren();
+        const signInMessage = document.createElement("p");
+        signInMessage.className = "notif-empty";
+        signInMessage.textContent = "Sign in to see notifications!";
+        bellDropdown.appendChild(signInMessage);
     }
 });
 
@@ -331,7 +418,7 @@ function renderFriendRequests() {
     incomingFriendRequestsList.replaceChildren();
 
     pendingIncoming.forEach((request) => {
-        const row = createFriendRow(request.senderName || request.senderEmail, request.senderEmail);
+        const row = createFriendRow(request.fromName || request.fromEmail, request.fromEmail);
         const actions = document.createElement("div");
         actions.className = "friendRequestActions";
 
@@ -353,91 +440,15 @@ function renderFriendRequests() {
     });
 
     const visibleOutgoing = outgoingFriendRequests.filter((request) =>
-        request.status === "pending" || request.status === "declined"
+        request.status === "pending"
     );
     outgoingFriendRequestsSection.hidden = visibleOutgoing.length === 0;
     outgoingFriendRequestsList.replaceChildren();
 
     visibleOutgoing.forEach((request) => {
-        const statusText = request.status === "pending" ? "Pending" : "Declined";
         outgoingFriendRequestsList.appendChild(
-            createFriendRow(request.recipientEmail, request.recipientEmail, statusText)
+            createFriendRow(request.toName || request.toEmail, request.toEmail, "Pending")
         );
-    });
-
-    const friends = new Map();
-    incomingFriendRequests
-        .filter((request) => request.status === "accepted")
-        .forEach((request) => {
-            friends.set(request.senderEmail, {
-                name: request.senderName || request.senderEmail,
-                email: request.senderEmail
-            });
-        });
-    outgoingFriendRequests
-        .filter((request) => request.status === "accepted")
-        .forEach((request) => {
-            friends.set(request.recipientEmail, {
-                name: request.recipientEmail,
-                email: request.recipientEmail
-            });
-        });
-
-    friendsList.replaceChildren();
-    if (friends.size === 0) {
-        const emptyMessage = document.createElement("p");
-        emptyMessage.className = "friendsEmptyText";
-        emptyMessage.textContent = "No friends yet. Send a request using their Google email.";
-        friendsList.appendChild(emptyMessage);
-        return;
-    }
-
-    friends.forEach((friend) => {
-        friendsList.appendChild(createFriendRow(friend.name, friend.email));
-    });
-}
-
-function listenForFriendRequests(user) {
-    if (unsubscribeIncomingFriendRequests) unsubscribeIncomingFriendRequests();
-    if (unsubscribeOutgoingFriendRequests) unsubscribeOutgoingFriendRequests();
-    unsubscribeIncomingFriendRequests = null;
-    unsubscribeOutgoingFriendRequests = null;
-    incomingFriendRequests = [];
-    outgoingFriendRequests = [];
-    renderFriendRequests();
-    showFriendFeedback("");
-
-    if (!user || !user.email) return;
-
-    const incomingQuery = query(
-        collection(db, "friendRequests"),
-        where("recipientEmail", "==", user.email.toLowerCase())
-    );
-    const outgoingQuery = query(
-        collection(db, "friendRequests"),
-        where("senderUid", "==", user.uid)
-    );
-
-    unsubscribeIncomingFriendRequests = onSnapshot(incomingQuery, (snapshot) => {
-        incomingFriendRequests = snapshot.docs.map((requestDoc) => ({
-            id: requestDoc.id,
-            ...requestDoc.data()
-        }));
-        renderFriendRequests();
-    }, (error) => {
-        console.error("Failed to load incoming friend requests:", error);
-        showFriendFeedback(`Could not load incoming requests: ${error.message}`, true);
-    });
-
-    unsubscribeOutgoingFriendRequests = onSnapshot(outgoingQuery, (snapshot) => {
-        outgoingFriendRequests = snapshot.docs.map((requestDoc) => ({
-            id: requestDoc.id,
-            ...requestDoc.data()
-        }));
-        renderFriendRequests();
-    }, (error) => {
-        console.error("Failed to load sent friend requests:", error);
-        showFriendFeedback(`Could not load sent requests: ${error.message}`, true);
     });
 }
 
@@ -446,16 +457,30 @@ async function respondToFriendRequest(request, status) {
     if (!user) return;
 
     try {
-        await updateDoc(doc(db, "friendRequests", request.id), {
-            status,
-            recipientUid: user.uid,
-            respondedAt: serverTimestamp()
+        if (status === "declined") {
+            await deleteDoc(doc(db, "friendRequests", request.id));
+            showFriendFeedback(`Declined the request from ${request.fromName || request.fromEmail}.`);
+            return;
+        }
+
+        const batch = writeBatch(db);
+        batch.set(doc(db, "users", user.uid, "friends", request.fromUid), {
+            uid: request.fromUid,
+            name: request.fromName,
+            email: request.fromEmail,
+            photoURL: request.fromPhoto || "caticon.jpg",
+            requestId: request.id
         });
-        showFriendFeedback(
-            status === "accepted"
-                ? `You are now friends with ${request.senderName || request.senderEmail}.`
-                : `Declined the request from ${request.senderName || request.senderEmail}.`
-        );
+        batch.set(doc(db, "users", request.fromUid, "friends", user.uid), {
+            uid: user.uid,
+            name: user.displayName || "Student",
+            email: user.email,
+            photoURL: user.photoURL || "caticon.jpg",
+            requestId: request.id
+        });
+        batch.delete(doc(db, "friendRequests", request.id));
+        await batch.commit();
+        showFriendFeedback(`You are now friends with ${request.fromName || request.fromEmail}.`);
     } catch (error) {
         console.error("Failed to respond to friend request:", error);
         showFriendFeedback(`Could not update friend request: ${error.message}`, true);
@@ -471,43 +496,50 @@ addFriendForm.addEventListener("submit", async (event) => {
     }
 
     const recipientEmail = friendEmailInput.value.trim().toLowerCase();
-    const currentEmail = user.email.toLowerCase();
-    if (recipientEmail === currentEmail) {
-        showFriendFeedback("You cannot send a friend request to yourself.", true);
-        return;
-    }
-
-    if (incomingFriendRequests.some((request) =>
-        request.senderEmail.toLowerCase() === recipientEmail && request.status === "pending"
-    )) {
-        showFriendFeedback("This person has already sent you a request. Accept it below.");
-        return;
-    }
-
-    if (outgoingFriendRequests.some((request) =>
-        request.recipientEmail === recipientEmail &&
-        (request.status === "pending" || request.status === "accepted")
-    )) {
-        showFriendFeedback(
-            outgoingFriendRequests.some((request) =>
-                request.recipientEmail === recipientEmail && request.status === "accepted"
-            )
-                ? "You are already friends with this account."
-                : "You already have a pending request for this email."
-        );
-        return;
-    }
 
     const submitButton = addFriendForm.querySelector('button[type="submit"]');
     submitButton.disabled = true;
-    showFriendFeedback("Sending friend request...");
+    showFriendFeedback("Looking up that Google account...");
 
     try {
+        const directorySnap = await getDoc(doc(db, "userDirectory", recipientEmail));
+        if (!directorySnap.exists()) {
+            showFriendFeedback("No account is registered with that Google email yet.", true);
+            return;
+        }
+
+        const recipient = directorySnap.data();
+        if (recipient.uid === user.uid) {
+            showFriendFeedback("You cannot send a friend request to yourself.", true);
+            return;
+        }
+        if (currentFriendUids.has(recipient.uid)) {
+            showFriendFeedback("You are already friends with this account.");
+            return;
+        }
+        if (incomingFriendRequests.some((request) =>
+            request.fromUid === recipient.uid && request.status === "pending"
+        )) {
+            showFriendFeedback("This person has already sent you a request. Accept it below.");
+            return;
+        }
+        if (outgoingFriendRequests.some((request) =>
+            request.toUid === recipient.uid && request.status === "pending"
+        )) {
+            showFriendFeedback("You already have a pending request for this account.");
+            return;
+        }
+
+        showFriendFeedback("Sending friend request...");
         await addDoc(collection(db, "friendRequests"), {
-            senderUid: user.uid,
-            senderEmail: user.email,
-            senderName: user.displayName || user.email,
-            recipientEmail,
+            fromUid: user.uid,
+            toUid: recipient.uid,
+            fromName: user.displayName || user.email,
+            fromEmail: user.email,
+            fromPhoto: user.photoURL || "caticon.jpg",
+            toName: recipient.name || recipientEmail,
+            toEmail: recipientEmail,
+            toPhoto: recipient.photoURL || "caticon.jpg",
             status: "pending",
             createdAt: serverTimestamp()
         });
@@ -885,6 +917,7 @@ const STORAGE_KEY = 'pomodoro_todo_state_v2';
 let totalSecondsToday = 0;
 let lastSavedDate = new Date().toDateString();
 let stopwatchInterval = null;
+let profileSyncFailed = false;
 
 // Format seconds into "1h 24m" (or shows seconds when actively ticking)
 function formatStudyTime(seconds, showSeconds = false) {
@@ -931,20 +964,26 @@ function saveState() {
     })
   );
 
-  // Add inside saveState() right after localStorage.setItem(...)
-if (window.currentUser && typeof db !== "undefined") {
+  if (window.currentUser && userProfileReady && typeof db !== "undefined") {
     const publicTasks = blocks
-        .filter((b) => !b.isPrivate && !b.isHeading && b.text.trim() !== "")
-        .map((b) => ({ text: b.text, completed: b.completed }));
+      .filter((b) => !b.isPrivate && !b.isHeading && b.text.trim() !== "")
+      .map((b) => ({ text: b.text, completed: b.completed }));
 
     setDoc(doc(db, "users", window.currentUser.uid), {
-        todaySeconds: totalSecondsToday,
-        todayDate: lastSavedDate,
-        totalSessions: progress?.totalSessions || 0,
-        publicTasks
-    }, { merge: true }).catch(() => {});
-}
-
+      todaySeconds: totalSecondsToday,
+      todayDate: lastSavedDate,
+      totalSessions: progress?.totalSessions || 0,
+      publicTasks
+    }, { merge: true }).then(() => {
+      profileSyncFailed = false;
+    }).catch((error) => {
+      if (!profileSyncFailed) {
+        profileSyncFailed = true;
+        console.error("Could not sync study progress:", error);
+        showFriendFeedback(`Could not sync study progress: ${error.message}`, true);
+      }
+    });
+  }
 }
 
 // Start or stop the live stopwatch based on whether any task toggle is ON

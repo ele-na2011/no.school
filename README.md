@@ -40,7 +40,7 @@ this was made with html/css and javascript
 + javascript: the actual engine
 
 ## Friends setup:
-Friend requests use Firebase Authentication and Cloud Firestore. Create/enable a Firestore database in the Firebase console, then publish the rules in `firestore.rules` from Firestore Database > Rules. Requests are sent to the recipient's Google account email, appear live in their Incoming requests list, and need to be accepted before both users are listed as friends.
+Friend requests use Firebase Authentication and Cloud Firestore. Create/enable a Firestore database in the Firebase console, then publish the rules in `firestore.rules` from Firestore Database > Rules. Each person must sign in with Google once so the app can register their email for lookup. Requests appear live in the recipient's Incoming requests list and must be accepted before both users are listed as friends.
 
 ## credits:
 + claude sonnet: initial tutorial and guide (stack, etc.)

@@ -6,50 +6,114 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email is string;
     }
 
+    function ownsUser(uid) {
+      return signedInWithEmail() && request.auth.uid == uid;
+    }
+
+    function validProfile(uid) {
+      return request.resource.data.keys().hasOnly([
+          'uid',
+          'name',
+          'email',
+          'photoURL',
+          'todaySeconds',
+          'todayDate',
+          'totalSessions',
+          'totalLapsedMinutes',
+          'statusQuote',
+          'publicTasks'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.email is string
+        && request.resource.data.photoURL is string;
+    }
+
+    match /users/{uid} {
+      allow read: if ownsUser(uid)
+        || (signedInWithEmail()
+          && exists(/databases/$(database)/documents/users/$(uid)/friends/$(request.auth.uid)));
+      allow create, update: if ownsUser(uid) && validProfile(uid);
+      allow delete: if ownsUser(uid);
+
+      match /friends/{friendUid} {
+        allow read: if ownsUser(uid);
+        allow create: if signedInWithEmail()
+          && request.resource.data.uid == friendUid
+          && request.resource.data.requestId is string
+          && exists(/databases/$(database)/documents/friendRequests/$(request.resource.data.requestId))
+          && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.requestId)).data.status == 'pending'
+          && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.requestId)).data.toUid == request.auth.uid
+          && (
+            (uid == request.auth.uid
+              && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.requestId)).data.fromUid == friendUid)
+            || (friendUid == request.auth.uid
+              && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.requestId)).data.fromUid == uid)
+          );
+        allow update: if false;
+        allow delete: if ownsUser(uid) || (signedInWithEmail() && resource.data.uid == request.auth.uid);
+      }
+    }
+
+    match /userDirectory/{email} {
+      allow get: if signedInWithEmail();
+      allow list: if false;
+      allow create, update: if signedInWithEmail()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'email', 'photoURL'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && request.resource.data.photoURL is string;
+      allow delete: if false;
+    }
+
     match /friendRequests/{requestId} {
       allow create: if signedInWithEmail()
         && request.resource.data.keys().hasOnly([
-          'senderUid',
-          'senderEmail',
-          'senderName',
-          'recipientEmail',
+          'fromUid',
+          'toUid',
+          'fromName',
+          'fromEmail',
+          'fromPhoto',
+          'toName',
+          'toEmail',
+          'toPhoto',
           'status',
           'createdAt'
         ])
         && request.resource.data.keys().hasAll([
-          'senderUid',
-          'senderEmail',
-          'senderName',
-          'recipientEmail',
+          'fromUid',
+          'toUid',
+          'fromName',
+          'fromEmail',
+          'fromPhoto',
+          'toName',
+          'toEmail',
+          'toPhoto',
           'status',
           'createdAt'
         ])
-        && request.resource.data.senderUid == request.auth.uid
-        && request.resource.data.senderEmail == request.auth.token.email
-        && request.resource.data.senderName is string
-        && request.resource.data.recipientEmail is string
-        && request.resource.data.recipientEmail.size() <= 254
-        && request.resource.data.recipientEmail != request.auth.token.email
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.fromEmail == request.auth.token.email
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid != request.auth.uid
+        && request.resource.data.toEmail is string
+        && request.resource.data.toEmail.size() <= 254
+        && request.resource.data.fromName is string
+        && request.resource.data.fromPhoto is string
+        && request.resource.data.toName is string
+        && request.resource.data.toPhoto is string
         && request.resource.data.status == 'pending'
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/userDirectory/$(request.resource.data.toEmail))
+        && get(/databases/$(database)/documents/userDirectory/$(request.resource.data.toEmail)).data.uid == request.resource.data.toUid;
 
       allow read: if signedInWithEmail()
-        && (
-          resource.data.senderUid == request.auth.uid
-          || resource.data.recipientEmail == request.auth.token.email
-        );
-
-      allow update: if signedInWithEmail()
-        && resource.data.recipientEmail == request.auth.token.email
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow update: if false;
+      allow delete: if signedInWithEmail()
         && resource.data.status == 'pending'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status',
-          'recipientUid',
-          'respondedAt'
-        ])
-        && request.resource.data.status in ['accepted', 'declined']
-        && request.resource.data.recipientUid == request.auth.uid
-        && request.resource.data.respondedAt == request.time;
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
     }
   }
 }
