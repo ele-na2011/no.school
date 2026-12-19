@@ -547,7 +547,7 @@ button {
 .statsMenu,
 .customMenu {
     position: fixed;
-    z-index: 2;
+    z-index: 1000;
     top: auto;
     bottom: 1rem;
     right: max(1rem, calc((100vw - 960px) / 2 + 105px));
@@ -661,6 +661,7 @@ button {
 
 .soundMenu {
     position: fixed;
+    z-index: 1000;
     right: max(1rem, calc((100vw - 960px) / 2 + 105px));
     top: auto;
     bottom: 1rem;

@@ -2,6 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
 import {
   getAuth,
   GoogleAuthProvider,
+  getRedirectResult,
   signInWithPopup,
   signInWithRedirect,
   signOut,
@@ -197,6 +198,7 @@ const userProfilePill = document.getElementById("userProfilePill");
 const userAvatar = document.getElementById("userAvatar");
 const userName = document.getElementById("userName");
 const googleLogoutBtn = document.getElementById("googleLogoutBtn");
+const googleLoginStatus = document.getElementById("googleLoginStatus");
 const friendsSignedOutMsg = document.getElementById("friendsSignedOutMsg");
 const friendsInteractiveArea = document.getElementById("friendsInteractiveArea");
 const addFriendForm = document.getElementById("addFriendForm");
@@ -220,6 +222,8 @@ let unsubFriends = null;
 let userProfileReady = false;
 
 googleLoginBtn.addEventListener("click", async () => {
+    googleLoginStatus.hidden = true;
+    googleLoginBtn.disabled = true;
     try {
         const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
             || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -230,7 +234,17 @@ googleLoginBtn.addEventListener("click", async () => {
         }
     } catch (error) {
         console.error("Google sign-in error:", error);
+        googleLoginStatus.textContent = `Google sign-in failed: ${error.message}`;
+        googleLoginStatus.hidden = false;
+    } finally {
+        googleLoginBtn.disabled = false;
     }
+});
+
+getRedirectResult(auth).catch((error) => {
+    console.error("Google redirect sign-in error:", error);
+    googleLoginStatus.textContent = `Google sign-in failed: ${error.message}`;
+    googleLoginStatus.hidden = false;
 });
 
 googleLogoutBtn.addEventListener("click", async () => {
