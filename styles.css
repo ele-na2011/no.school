@@ -1220,6 +1220,61 @@ input[type="range"] {
     font-size: 0.72rem;
 }
 
+.friendStatusForm {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+    text-align: left;
+}
+
+.friendStatusForm > label {
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.friendStatusControls {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.friendStatusControls input {
+    flex: 1;
+    min-width: 0;
+}
+
+.friendStatusControls input,
+.friendStatusControls select {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 0.35rem 0.45rem;
+    border: 1px solid rgba(91, 44, 131, 0.35);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.9);
+    color: #5b2c83;
+    font: inherit;
+    font-size: 0.72rem;
+}
+
+.friendStatusControls select {
+    width: 92px;
+}
+
+.friendStatusFeedback {
+    min-height: 1em;
+    margin: 0;
+    font-size: 0.65rem;
+}
+
+.friendStatusHint {
+    font-size: 0.62rem;
+    opacity: 0.75;
+}
+
+.friendStatusFeedback.is-error {
+    color: #b91c1c;
+}
+
 .friendFeedbackMsg {
     margin: 0.35rem 0;
     font-size: 0.7rem;
@@ -1780,6 +1835,8 @@ input[type="range"] {
 }
 
 .sfStatusQuote {
+    flex: 1;
+    min-width: 0;
     margin: 0 0 0.45rem;
     font-size: 0.7rem;
     font-style: italic;
@@ -1858,6 +1915,10 @@ input[type="range"] {
     opacity: 0.85;
 }
 
+.fpPresence {
+    margin: 0 0 0.2rem;
+}
+
 .fpStatsRow {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1927,6 +1988,33 @@ input[type="range"] {
     justify-content: space-between;
     align-items: center;
     gap: 0.4rem;
+}
+
+.friendPresenceLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: auto !important;
+    color: #5b2c83;
+    font-size: 0.65rem !important;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.friendPresenceLabel::before {
+    width: 0.45rem;
+    height: 0.45rem;
+    background: #16a34a;
+    border-radius: 50%;
+    content: "";
+}
+
+.friendPresenceLabel[data-presence="focusing"]::before {
+    background: #7b4db5;
+}
+
+.friendPresenceLabel[data-presence="away"]::before {
+    background: #9ca3af;
 }
 
 .sfStatusQuote {

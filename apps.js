@@ -202,6 +202,10 @@ const googleLoginStatus = document.getElementById("googleLoginStatus");
 const friendsSignedOutMsg = document.getElementById("friendsSignedOutMsg");
 const friendsInteractiveArea = document.getElementById("friendsInteractiveArea");
 const selectedFriendCard = document.getElementById("selectedFriendCard");
+const friendStatusForm = document.getElementById("friendStatusForm");
+const friendStatusMessageInput = document.getElementById("friendStatusMessageInput");
+const friendPresenceInput = document.getElementById("friendPresenceInput");
+const friendStatusFeedback = document.getElementById("friendStatusFeedback");
 const addFriendForm = document.getElementById("addFriendForm");
 const friendEmailInput = document.getElementById("friendEmailInput");
 const friendFeedbackMsg = document.getElementById("friendFeedbackMsg");
@@ -226,7 +230,43 @@ let currentFriendUids = new Set();
 let unsubRequests = null;
 let unsubOutgoingRequests = null;
 let unsubFriends = null;
+let unsubOwnProfile = null;
+let unsubActiveFriendProfile = null;
 let userProfileReady = false;
+let manualPresence = "online";
+
+const presenceLabels = {
+    online: "Online",
+    focusing: "Focusing",
+    away: "Away"
+};
+
+friendStatusForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const user = window.currentUser;
+    if (!user || !userProfileReady) {
+        friendStatusFeedback.textContent = "Sign in before saving your status.";
+        friendStatusFeedback.classList.add("is-error");
+        return;
+    }
+
+    manualPresence = friendPresenceInput.value;
+    const statusMessage = friendStatusMessageInput.value.trim().slice(0, 80);
+    friendStatusFeedback.textContent = "Saving...";
+    friendStatusFeedback.classList.remove("is-error");
+    try {
+        await setDoc(doc(db, "users", user.uid), {
+            statusMessage,
+            manualPresence,
+            presence: isRunning ? "focusing" : manualPresence
+        }, { merge: true });
+        friendStatusFeedback.textContent = "Status saved.";
+    } catch (error) {
+        console.error("Could not save your status:", error);
+        friendStatusFeedback.textContent = `Could not save your status: ${error.message}`;
+        friendStatusFeedback.classList.add("is-error");
+    }
+});
 
 googleLoginBtn.addEventListener("click", async () => {
     googleLoginStatus.hidden = true;
@@ -269,11 +309,14 @@ onAuthStateChanged(auth, async (user) => {
     dispatchAuthState(user);
     userProfileReady = false;
     showFriendFeedback("");
+    friendStatusFeedback.textContent = "";
+    friendStatusFeedback.classList.remove("is-error");
 
     const friendsAvatarRow = document.getElementById("friendsAvatarRow");
     const sfName = document.getElementById("sfName");
     const sfTimeToday = document.getElementById("sfTimeToday");
     const sfStatusQuote = document.getElementById("sfStatusQuote");
+    const sfPresence = document.getElementById("sfPresence");
     const unfriendBtn = document.getElementById("unfriendBtn");
     const closeSelectedFriendCardBtn = document.getElementById("closeSelectedFriendCardBtn");
 
@@ -281,6 +324,7 @@ onAuthStateChanged(auth, async (user) => {
     const closeFriendProfileBtn = document.getElementById("closeFriendProfileBtn");
     const fpAvatar = document.getElementById("fpAvatar");
     const fpName = document.getElementById("fpName");
+    const fpPresence = document.getElementById("fpPresence");
     const fpStatus = document.getElementById("fpStatus");
     const fpTodayTime = document.getElementById("fpTodayTime");
     const fpTotalLapsed = document.getElementById("fpTotalLapsed");
@@ -294,6 +338,23 @@ onAuthStateChanged(auth, async (user) => {
         const h = Math.floor(secs / 3600);
         const m = Math.floor((secs % 3600) / 60);
         return `${h}h ${String(m).padStart(2, "0")}m`;
+    };
+
+    const updateFriendStatus = (friendData, firstName) => {
+        const presence = Object.prototype.hasOwnProperty.call(presenceLabels, friendData.presence)
+            ? friendData.presence
+            : "online";
+        const statusMessage = typeof friendData.statusMessage === "string" && friendData.statusMessage.trim()
+            ? friendData.statusMessage.trim()
+            : friendData.statusQuote || "Ready to lock in";
+        sfName.textContent = friendData.name || firstName;
+        sfPresence.textContent = presenceLabels[presence];
+        sfPresence.dataset.presence = presence;
+        sfStatusQuote.textContent = `"${statusMessage}"`;
+        fpName.textContent = friendData.name || "Study Buddy";
+        fpPresence.textContent = presenceLabels[presence];
+        fpPresence.dataset.presence = presence;
+        fpStatus.textContent = statusMessage;
     };
 
     const closeProjectedProfile = (targetSlideIndex = 0) => {
@@ -318,8 +379,7 @@ onAuthStateChanged(auth, async (user) => {
             if (e.target.closest("#unfriendBtn, #closeSelectedFriendCardBtn") || !activeFriendData) return;
 
             fpAvatar.src = activeFriendData.photoURL || "caticon.jpg";
-            fpName.textContent = activeFriendData.name || "Study Buddy";
-            fpStatus.textContent = activeFriendData.statusQuote || "Locked in & studying";
+            updateFriendStatus(activeFriendData, "Study Buddy");
 
             const isToday = activeFriendData.todayDate === new Date().toDateString();
             fpTodayTime.textContent = formatFriendSeconds(isToday ? activeFriendData.todaySeconds : 0);
@@ -382,6 +442,8 @@ onAuthStateChanged(auth, async (user) => {
     if (unsubRequests) { unsubRequests(); unsubRequests = null; }
     if (unsubOutgoingRequests) { unsubOutgoingRequests(); unsubOutgoingRequests = null; }
     if (unsubFriends) { unsubFriends(); unsubFriends = null; }
+    if (unsubOwnProfile) { unsubOwnProfile(); unsubOwnProfile = null; }
+    if (unsubActiveFriendProfile) { unsubActiveFriendProfile(); unsubActiveFriendProfile = null; }
     incomingFriendRequests = [];
     outgoingFriendRequests = [];
     currentFriendUids = new Set();
@@ -429,6 +491,28 @@ onAuthStateChanged(auth, async (user) => {
         }
         if (auth.currentUser?.uid !== user.uid) return;
         userProfileReady = true;
+        unsubOwnProfile = onSnapshot(doc(db, "users", user.uid), (snapshot) => {
+            if (auth.currentUser?.uid !== user.uid || !snapshot.exists()) return;
+            const profileData = snapshot.data();
+            const validManualPresence = Object.prototype.hasOwnProperty.call(presenceLabels, profileData.manualPresence)
+                ? profileData.manualPresence
+                : Object.prototype.hasOwnProperty.call(presenceLabels, profileData.presence) && profileData.presence !== "focusing"
+                    ? profileData.presence
+                    : "online";
+            manualPresence = validManualPresence;
+            if (document.activeElement !== friendStatusMessageInput) {
+                friendStatusMessageInput.value = typeof profileData.statusMessage === "string"
+                    ? profileData.statusMessage.slice(0, 80)
+                    : "";
+            }
+            if (document.activeElement !== friendPresenceInput) {
+                friendPresenceInput.value = manualPresence;
+            }
+            if (isRunning && profileData.presence !== "focusing") syncTimerPresence();
+        }, (error) => {
+            console.error("Could not load your status:", error);
+            friendStatusFeedback.textContent = `Could not load your status: ${error.message}`;
+        });
 
         const reqQuery = query(
             collection(db, "friendRequests"),
@@ -516,6 +600,12 @@ onAuthStateChanged(auth, async (user) => {
             friendsAvatarRow.replaceChildren();
             currentFriendUids = new Set(snapshot.docs.map((friendDoc) => friendDoc.id));
             if (snapshot.empty) {
+                if (unsubActiveFriendProfile) {
+                    unsubActiveFriendProfile();
+                    unsubActiveFriendProfile = null;
+                }
+                activeFriendUid = null;
+                activeFriendData = null;
                 selectedFriendCard.hidden = true;
                 const emptyMessage = document.createElement("p");
                 emptyMessage.className = "friendsEmptyText";
@@ -539,8 +629,17 @@ onAuthStateChanged(auth, async (user) => {
                 btn.append(avatar, name);
                 btn.addEventListener("click", async () => {
                     if (activeFriendUid === friend.uid && !selectedFriendCard.hidden) {
+                        if (unsubActiveFriendProfile) {
+                            unsubActiveFriendProfile();
+                            unsubActiveFriendProfile = null;
+                        }
                         selectedFriendCard.hidden = true;
+                        activeFriendData = null;
                         btn.classList.remove("active");
+                        if (unsubActiveFriendProfile) {
+                            unsubActiveFriendProfile();
+                            unsubActiveFriendProfile = null;
+                        }
                         activeFriendUid = null;
                         return;
                     }
@@ -548,22 +647,30 @@ onAuthStateChanged(auth, async (user) => {
                     document.querySelectorAll(".friendAvatarItem").forEach((el) => el.classList.remove("active"));
                     btn.classList.add("active");
                     activeFriendUid = friend.uid;
-                    try {
-                        const liveSnap = await getDoc(doc(db, "users", friend.uid));
-                        activeFriendData = liveSnap.exists() ? { ...friend, ...liveSnap.data() } : friend;
-                    } catch (error) {
-                        console.error("Could not load friend profile:", error);
-                        showFriendFeedback(`Could not load friend profile: ${error.message}`, true);
-                        return;
-                    }
-
-                    const isToday = activeFriendData.todayDate === new Date().toDateString();
-                    sfName.textContent = activeFriendData.name || firstName;
-                    sfTimeToday.textContent = `${formatFriendSeconds(isToday ? activeFriendData.todaySeconds : 0)} today`;
-                    sfStatusQuote.textContent = activeFriendData.statusQuote
-                        ? `"${activeFriendData.statusQuote}"`
-                        : "Ready to lock in";
-                    selectedFriendCard.hidden = false;
+                    if (unsubActiveFriendProfile) unsubActiveFriendProfile();
+                    unsubActiveFriendProfile = onSnapshot(
+                        doc(db, "users", friend.uid),
+                        (liveSnap) => {
+                            if (activeFriendUid !== friend.uid) return;
+                            activeFriendData = liveSnap.exists() ? { ...friend, ...liveSnap.data() } : friend;
+                            const isToday = activeFriendData.todayDate === new Date().toDateString();
+                            sfTimeToday.textContent = `${formatFriendSeconds(isToday ? activeFriendData.todaySeconds : 0)} today`;
+                            updateFriendStatus(activeFriendData, firstName);
+                            selectedFriendCard.hidden = false;
+                            const isProfileOpen = !friendProfileSlide.hidden;
+                            if (isProfileOpen) {
+                                const isFriendToday = activeFriendData.todayDate === new Date().toDateString();
+                                fpAvatar.src = activeFriendData.photoURL || "caticon.jpg";
+                                fpTodayTime.textContent = formatFriendSeconds(isFriendToday ? activeFriendData.todaySeconds : 0);
+                                fpTotalLapsed.textContent = formatFriendSeconds((activeFriendData.totalLapsedMinutes || 0) * 60);
+                                fpSessions.textContent = activeFriendData.totalSessions || 0;
+                            }
+                        },
+                        (error) => {
+                            console.error("Could not load friend profile:", error);
+                            showFriendFeedback(`Could not load friend profile: ${error.message}`, true);
+                        }
+                    );
                 });
                 friendsAvatarRow.appendChild(btn);
             });
@@ -1060,6 +1167,7 @@ function pauseCountdown() {
     isRunning = false;
     button.textContent = "Resume";
     timerStatus.textContent = "Paused";
+    syncTimerPresence();
 }
 
 function renderTimer() {
@@ -1090,6 +1198,7 @@ function finishCountdown() {
     clearInterval(timer);
     timer = null;
     isRunning = false;
+    syncTimerPresence();
 
     timerCompleteAudio.currentTime = 0;
     timerCompleteAudio.play().catch(() => {});
@@ -1128,6 +1237,7 @@ function startCountdown() {
     isRunning = true;
     button.textContent = "Pause";
     timerStatus.textContent = `${modes[currentMode].label} in progress`;
+    syncTimerPresence();
 
     timer = setInterval(() => {
         if (countdown > 0) {
@@ -1143,10 +1253,22 @@ function resetCountdown() {
     clearInterval(timer);
     timer = null;
     isRunning = false;
+    syncTimerPresence();
     countdown = totalSeconds;
     button.textContent = "Start";
     timerStatus.textContent = modes[currentMode].ready;
     renderTimer();
+}
+
+function syncTimerPresence() {
+    const user = window.currentUser;
+    if (!user || !userProfileReady) return;
+    const presence = isRunning ? "focusing" : manualPresence;
+    setDoc(doc(db, "users", user.uid), { manualPresence, presence }, { merge: true })
+        .catch((error) => {
+            console.error("Could not update your timer presence:", error);
+            friendStatusFeedback.textContent = `Could not update presence: ${error.message}`;
+        });
 }
 
 modeButtons.forEach((modeButton) => {
@@ -1580,20 +1702,11 @@ const coursesContainer = document.getElementById('coursesContainer');
 const defaultCourses = [
     {
         id: 1,
-        name: 'IB Math AA',
+        name: '[sample course]',
         isSelfStudy: false,
         items: [
             { id: 101, title: 'Calculus Quiz 1', weight: 15, grade: 92, status: 'Completed', dueDate: '' },
             { id: 102, title: 'Vectors Test', weight: 25, grade: null, status: 'Upcoming', dueDate: '2026-12-22' }
-        ]
-    },
-    {
-        id: 2,
-        name: 'AP Computer Science (Self-Study)',
-        isSelfStudy: true,
-        items: [
-            { id: 201, title: 'Unit 1-3: OOP & Arrays', weight: 30, grade: null, status: 'Completed', dueDate: '' },
-            { id: 202, title: 'Recursion Practice Exam', weight: 30, grade: null, status: 'Upcoming', dueDate: '2026-12-28' }
         ]
     }
 ];

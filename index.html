@@ -130,6 +130,7 @@
                             <img id="fpAvatar" src="caticon.jpg" alt="" referrerpolicy="no-referrer">
                             <div>
                                 <h2 id="fpName">Friend Name</h2>
+                                <span id="fpPresence" class="friendPresenceLabel fpPresence">Online</span>
                                 <p id="fpStatus" class="fpStatus">Locking in...</p>
                             </div>
                         </div>
@@ -267,14 +268,11 @@
                             <button id="customButton" class="dashboardButton" type="button" aria-expanded="false" aria-controls="customMenu">FAQs</button>
                             <div id="customMenu" class="customMenu" aria-label="Custom panel">
                                 <button class="windowCloseButton" type="button" aria-label="Close FAQs">&times;</button>
-                                <!-- Add your custom HTML and controls inside this panel. -->
-                                <h2>FAQs</h2>
-                                <p><strong>What is a pomodoro?</strong></p>
+                                <h2>Devlog</h2>
+                                <p><strong>v1: Pomodoro</strong></p>
                                 <p>A pomodoro is a time management technique that uses a timer to break down work into intervals, traditionally 25 minutes in length, separated by short breaks.</p>
-                                <p><strong>How does it help with productivity?</strong></p>
-                                <p>The pomodoro technique helps with productivity by creating a structured approach to work, reducing procrastination, and improving focus.</p>
-                                <p><strong>What are all the noises for?</strong></p>
-                                <p>The different noises are designed to create a more immersive environment, helping you concentrate better and block out distractions.</p>
+                                <p><strong>v2: Organizer</strong></p>
+                                <p>An organizer is a tool that helps you manage your time and tasks more effectively.</p>
                             </div>
                         </div>
                     </div>
@@ -325,6 +323,20 @@
                             <input type="email" id="friendEmailInput" placeholder="Friend's Google email..." required>
                             <button type="submit" class="miniPurpleBtn">+ Add</button>
                         </form>
+                        <form id="friendStatusForm" class="friendStatusForm">
+                            <label for="friendStatusMessageInput">Your status</label>
+                            <div class="friendStatusControls">
+                                <input id="friendStatusMessageInput" type="text" maxlength="80" placeholder="What are you up to?">
+                                <select id="friendPresenceInput" aria-label="Your presence">
+                                    <option value="online">Online</option>
+                                    <option value="focusing">Focusing</option>
+                                    <option value="away">Away</option>
+                                </select>
+                                <button type="submit" class="miniPurpleBtn">Save</button>
+                            </div>
+                            <small class="friendStatusHint">A running timer sets your presence to Focusing.</small>
+                            <p id="friendStatusFeedback" class="friendStatusFeedback" role="status" aria-live="polite"></p>
+                        </form>
                         <p id="friendFeedbackMsg" class="friendFeedbackMsg" hidden></p>
 
                         <section id="incomingFriendRequestsSection" class="friendSection" hidden>
@@ -354,6 +366,7 @@
                                 </div>
                                 <div class="sfBottom">
                                     <span id="sfStatusQuote" class="sfStatusQuote">Ready to lock in</span>
+                                    <span id="sfPresence" class="friendPresenceLabel">Online</span>
                                     <span class="sfOpenHint">Full profile &rarr;</span>
                                 </div>
                             </div>
