@@ -105,6 +105,8 @@ function connectUserDataSource(source, user) {
 
     source.unsubscribe = onSnapshot(dataRef, async (snapshot) => {
         if (activeUserDataUid !== user.uid || window.currentUser?.uid !== user.uid) return;
+        // Do not let this tab's optimistic Firestore echo overwrite its live local state.
+        if (snapshot.metadata.hasPendingWrites) return;
 
         if (!snapshot.exists()) {
             if (initializingMissingDocument) return;
