@@ -323,13 +323,16 @@
                             <input type="email" id="friendEmailInput" placeholder="Friend's Google email..." required>
                             <button type="submit" class="miniPurpleBtn">+ Add</button>
                         </form>
-                        <form id="friendStatusForm" class="friendStatusForm">
-                            <label for="friendStatusMessageInput">Your status</label>
-                            <div class="friendCurrentStatus" aria-live="polite">
+                        <div class="friendCurrentStatus" aria-live="polite">
+                            <div class="friendCurrentStatusDetails">
                                 <span class="friendCurrentStatusLabel">Current status</span>
                                 <span id="friendCurrentStatusMessage" class="friendCurrentStatusMessage">No status message set</span>
-                                <span id="friendCurrentPresence" class="friendPresenceLabel" data-presence="online">Online</span>
                             </div>
+                            <span id="friendCurrentPresence" class="friendPresenceLabel" data-presence="online">Online</span>
+                            <button type="button" id="toggleFriendStatusEditor" class="statusEditBtn" aria-expanded="false" aria-controls="friendStatusForm">Edit</button>
+                        </div>
+                        <form id="friendStatusForm" class="friendStatusForm" hidden>
+                            <label for="friendStatusMessageInput">Your status</label>
                             <div class="friendStatusControls">
                                 <input id="friendStatusMessageInput" type="text" maxlength="80" placeholder="What are you up to?">
                                 <select id="friendPresenceInput" aria-label="Your presence">

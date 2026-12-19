@@ -203,6 +203,7 @@ const friendsSignedOutMsg = document.getElementById("friendsSignedOutMsg");
 const friendsInteractiveArea = document.getElementById("friendsInteractiveArea");
 const selectedFriendCard = document.getElementById("selectedFriendCard");
 const friendStatusForm = document.getElementById("friendStatusForm");
+const toggleFriendStatusEditor = document.getElementById("toggleFriendStatusEditor");
 const friendStatusMessageInput = document.getElementById("friendStatusMessageInput");
 const friendPresenceInput = document.getElementById("friendPresenceInput");
 const friendStatusFeedback = document.getElementById("friendStatusFeedback");
@@ -249,6 +250,13 @@ function renderOwnStatus(message, presence) {
     friendCurrentPresence.dataset.presence = presenceLabels[presence] ? presence : "online";
 }
 
+toggleFriendStatusEditor.addEventListener("click", () => {
+    friendStatusForm.hidden = !friendStatusForm.hidden;
+    toggleFriendStatusEditor.setAttribute("aria-expanded", String(!friendStatusForm.hidden));
+    toggleFriendStatusEditor.textContent = friendStatusForm.hidden ? "Edit" : "Cancel";
+    if (!friendStatusForm.hidden) friendStatusMessageInput.focus();
+});
+
 friendStatusForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const user = window.currentUser;
@@ -270,6 +278,9 @@ friendStatusForm.addEventListener("submit", async (event) => {
         }, { merge: true });
         renderOwnStatus(statusMessage, isRunning ? "focusing" : manualPresence);
         friendStatusFeedback.textContent = "Status saved.";
+        friendStatusForm.hidden = true;
+        toggleFriendStatusEditor.setAttribute("aria-expanded", "false");
+        toggleFriendStatusEditor.textContent = "Edit";
     } catch (error) {
         console.error("Could not save your status:", error);
         friendStatusFeedback.textContent = `Could not save your status: ${error.message}`;

@@ -578,6 +578,26 @@ button {
     text-align: left;
 }
 
+.friendStatusForm[hidden] {
+    display: none;
+}
+
+.statusEditBtn {
+    flex-shrink: 0;
+    padding: 0.15rem 0.45rem;
+    color: #5b2c83;
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(91, 44, 131, 0.3);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.65rem;
+    cursor: pointer;
+}
+
+.statusEditBtn:hover {
+    background: rgba(123, 77, 181, 0.15);
+}
+
 .settingsMenu input {
     width: 100%;
     box-sizing: border-box;
@@ -1235,7 +1255,7 @@ input[type="range"] {
 .friendCurrentStatus {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
+    min-width: 0;
     gap: 0.25rem 0.45rem;
     padding: 0.4rem 0.5rem;
     background: rgba(123, 77, 181, 0.12);
@@ -1244,8 +1264,18 @@ input[type="range"] {
     font-size: 0.68rem;
 }
 
+.friendCurrentStatusDetails {
+    display: flex;
+    align-items: baseline;
+    flex: 1;
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 0.2rem 0.4rem;
+}
+
 .friendCurrentStatusLabel {
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .friendCurrentStatusMessage {
@@ -1742,8 +1772,9 @@ input[type="range"] {
 
 /* --- HORIZONTAL FRIENDS PFP ROW & MINI CARD --- */
 .friendsCard {
-    max-height: min(65dvh, 420px);
+    max-height: min(65dvh, 360px);
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
     scrollbar-width: thin;
 }
@@ -2119,8 +2150,9 @@ input[type="range"] {
     }
 
     .friendsCard {
-        max-height: min(65dvh, 420px);
+        max-height: min(65dvh, 360px);
         overflow-y: auto;
+        overflow-x: hidden;
     }
 
     .carouselHeader {
