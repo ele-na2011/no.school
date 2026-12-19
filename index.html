@@ -12,6 +12,7 @@
     </head>
     <body>
         <main class="appLayout">
+            <div class="mainColumn">
             <div class="clockHolder">
                 <!-- Carousel Header / Toggle -->
                 <div class="carouselHeader">
@@ -165,6 +166,69 @@
                     <p id="friendInviteFeedback" role="status" aria-live="polite"></p>
                 </div>
             </div> <!-- .clockHolder -->
+
+            <section class="spotifyPlayer" aria-labelledby="spotifyPlayerTitle">
+                <header class="spotifyPlayerHeader">
+                    <div>
+                        <h2 id="spotifyPlayerTitle">Spotify</h2>
+                        <p>Search tracks and control playback on your Spotify device. Audio plays in Spotify, not this page.</p>
+                    </div>
+                    <div class="spotifyAuthActions">
+                        <button type="button" id="spotifyConnectButton" class="miniPurpleBtn">Connect</button>
+                        <button type="button" id="spotifyDisconnectButton" class="miniPurpleBtn" hidden>Disconnect</button>
+                    </div>
+                </header>
+
+                <form id="spotifyClientIdForm" class="spotifyClientIdForm">
+                    <label for="spotifyClientIdInput">Spotify app Client ID</label>
+                    <div class="spotifyClientIdRow">
+                        <input id="spotifyClientIdInput" type="text" autocomplete="off" spellcheck="false" placeholder="Paste your Spotify Client ID" required>
+                        <button type="submit" class="miniPurpleBtn">Save ID</button>
+                    </div>
+                    <p class="spotifySetupHint">
+                        Add this exact redirect URI in your
+                        <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Developer Dashboard</a>:
+                        <code id="spotifyRedirectUri"></code>
+                        Use a Client ID only, never a Client Secret.
+                    </p>
+                </form>
+
+                <div id="spotifyPlayerContent" class="spotifyPlayerContent" hidden>
+                    <div class="spotifyPlaybackRow">
+                        <div class="spotifyNowPlaying">
+                            <img id="spotifyNowPlayingArt" src="" alt="" referrerpolicy="no-referrer" hidden>
+                            <div>
+                                <strong id="spotifyNowPlayingTitle">Nothing playing</strong>
+                                <span id="spotifyNowPlayingArtist">Choose a track or start playback in Spotify.</span>
+                            </div>
+                        </div>
+                        <div class="spotifyPlaybackControls">
+                            <label class="sr-only" for="spotifyDeviceSelect">Spotify playback device</label>
+                            <select id="spotifyDeviceSelect" aria-label="Spotify playback device">
+                                <option value="">Active Spotify device</option>
+                            </select>
+                            <div class="spotifyTransportControls">
+                                <button type="button" id="spotifyPreviousButton" class="miniPurpleBtn" aria-label="Previous track">Previous</button>
+                                <button type="button" id="spotifyPlayPauseButton" class="miniPurpleBtn">Play</button>
+                                <button type="button" id="spotifyNextButton" class="miniPurpleBtn" aria-label="Next track">Next</button>
+                                <button type="button" id="spotifyRefreshButton" class="miniPurpleBtn">Refresh</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form id="spotifySearchForm" class="spotifySearchForm">
+                        <label class="sr-only" for="spotifySearchInput">Search Spotify tracks</label>
+                        <input id="spotifySearchInput" type="search" placeholder="Search Spotify tracks..." required>
+                        <button type="submit" class="miniPurpleBtn">Search</button>
+                    </form>
+                    <div id="spotifySearchResults" class="spotifySearchResults" role="list" aria-label="Spotify search results"></div>
+                </div>
+
+                <p id="spotifyStatus" class="spotifyStatus" role="status" aria-live="polite">
+                    Add your Spotify app Client ID, then connect. Playback controls require Spotify Premium and an available Spotify device.
+                </p>
+            </section>
+            </div> <!-- .mainColumn -->
 
             <div class="dashboardControls">
                 <div class="dashboardTop">
