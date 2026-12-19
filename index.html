@@ -325,6 +325,11 @@
                         </form>
                         <form id="friendStatusForm" class="friendStatusForm">
                             <label for="friendStatusMessageInput">Your status</label>
+                            <div class="friendCurrentStatus" aria-live="polite">
+                                <span class="friendCurrentStatusLabel">Current status</span>
+                                <span id="friendCurrentStatusMessage" class="friendCurrentStatusMessage">No status message set</span>
+                                <span id="friendCurrentPresence" class="friendPresenceLabel" data-presence="online">Online</span>
+                            </div>
                             <div class="friendStatusControls">
                                 <input id="friendStatusMessageInput" type="text" maxlength="80" placeholder="What are you up to?">
                                 <select id="friendPresenceInput" aria-label="Your presence">

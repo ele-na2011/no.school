@@ -1232,6 +1232,27 @@ input[type="range"] {
     font-weight: 700;
 }
 
+.friendCurrentStatus {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.45rem;
+    padding: 0.4rem 0.5rem;
+    background: rgba(123, 77, 181, 0.12);
+    border: 1px solid rgba(91, 44, 131, 0.2);
+    border-radius: 6px;
+    font-size: 0.68rem;
+}
+
+.friendCurrentStatusLabel {
+    font-weight: 700;
+}
+
+.friendCurrentStatusMessage {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .friendStatusControls {
     display: flex;
     align-items: center;
@@ -1721,7 +1742,10 @@ input[type="range"] {
 
 /* --- HORIZONTAL FRIENDS PFP ROW & MINI CARD --- */
 .friendsCard {
-    max-height: 245px;
+    max-height: min(65dvh, 420px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
 }
 
 .friendsAvatarRow {
@@ -2095,8 +2119,8 @@ input[type="range"] {
     }
 
     .friendsCard {
-        max-height: none;
-        overflow: visible;
+        max-height: min(65dvh, 420px);
+        overflow-y: auto;
     }
 
     .carouselHeader {
@@ -2160,5 +2184,21 @@ input[type="range"] {
     textarea {
         max-width: 100%;
         font-size: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .friendStatusControls {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .friendStatusControls input {
+        grid-column: 1 / -1;
+    }
+
+    .friendStatusControls select {
+        width: auto;
+        min-width: 100px;
     }
 }

@@ -206,6 +206,8 @@ const friendStatusForm = document.getElementById("friendStatusForm");
 const friendStatusMessageInput = document.getElementById("friendStatusMessageInput");
 const friendPresenceInput = document.getElementById("friendPresenceInput");
 const friendStatusFeedback = document.getElementById("friendStatusFeedback");
+const friendCurrentStatusMessage = document.getElementById("friendCurrentStatusMessage");
+const friendCurrentPresence = document.getElementById("friendCurrentPresence");
 const addFriendForm = document.getElementById("addFriendForm");
 const friendEmailInput = document.getElementById("friendEmailInput");
 const friendFeedbackMsg = document.getElementById("friendFeedbackMsg");
@@ -241,6 +243,12 @@ const presenceLabels = {
     away: "Away"
 };
 
+function renderOwnStatus(message, presence) {
+    friendCurrentStatusMessage.textContent = message || "No status message set";
+    friendCurrentPresence.textContent = presenceLabels[presence] || presenceLabels.online;
+    friendCurrentPresence.dataset.presence = presenceLabels[presence] ? presence : "online";
+}
+
 friendStatusForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const user = window.currentUser;
@@ -260,6 +268,7 @@ friendStatusForm.addEventListener("submit", async (event) => {
             manualPresence,
             presence: isRunning ? "focusing" : manualPresence
         }, { merge: true });
+        renderOwnStatus(statusMessage, isRunning ? "focusing" : manualPresence);
         friendStatusFeedback.textContent = "Status saved.";
     } catch (error) {
         console.error("Could not save your status:", error);
@@ -508,6 +517,12 @@ onAuthStateChanged(auth, async (user) => {
             if (document.activeElement !== friendPresenceInput) {
                 friendPresenceInput.value = manualPresence;
             }
+            renderOwnStatus(
+                typeof profileData.statusMessage === "string" ? profileData.statusMessage.trim() : "",
+                Object.prototype.hasOwnProperty.call(presenceLabels, profileData.presence)
+                    ? profileData.presence
+                    : manualPresence
+            );
             if (isRunning && profileData.presence !== "focusing") syncTimerPresence();
         }, (error) => {
             console.error("Could not load your status:", error);
@@ -1264,6 +1279,7 @@ function syncTimerPresence() {
     const user = window.currentUser;
     if (!user || !userProfileReady) return;
     const presence = isRunning ? "focusing" : manualPresence;
+    renderOwnStatus(friendStatusMessageInput.value.trim(), presence);
     setDoc(doc(db, "users", user.uid), { manualPresence, presence }, { merge: true })
         .catch((error) => {
             console.error("Could not update your timer presence:", error);
