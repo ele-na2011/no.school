@@ -1762,6 +1762,23 @@ input[type="range"] {
     white-space: nowrap;
 }
 
+.sfCloseBtn {
+    flex-shrink: 0;
+    padding: 0 0.25rem;
+    color: #5b2c83;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.sfCloseBtn:hover,
+.sfCloseBtn:focus-visible {
+    color: #b91c1c;
+}
+
 .sfStatusQuote {
     margin: 0 0 0.45rem;
     font-size: 0.7rem;

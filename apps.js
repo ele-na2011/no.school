@@ -201,6 +201,7 @@ const googleLogoutBtn = document.getElementById("googleLogoutBtn");
 const googleLoginStatus = document.getElementById("googleLoginStatus");
 const friendsSignedOutMsg = document.getElementById("friendsSignedOutMsg");
 const friendsInteractiveArea = document.getElementById("friendsInteractiveArea");
+const selectedFriendCard = document.getElementById("selectedFriendCard");
 const addFriendForm = document.getElementById("addFriendForm");
 const friendEmailInput = document.getElementById("friendEmailInput");
 const friendFeedbackMsg = document.getElementById("friendFeedbackMsg");
@@ -210,6 +211,12 @@ const outgoingFriendRequestsSection = document.getElementById("outgoingFriendReq
 const outgoingFriendRequestsList = document.getElementById("outgoingFriendRequests");
 const bellDropdown = document.getElementById("notif-dropdown");
 const bellDot = document.getElementById("notif-dot");
+
+document.addEventListener("click", (event) => {
+    if (selectedFriendCard.hidden) return;
+    if (event.target.closest("#selectedFriendCard, #friendsAvatarRow")) return;
+    selectedFriendCard.hidden = true;
+});
 
 // Store current user globally so To-Do, Friends, and Courses can use it later
 window.currentUser = null;
@@ -264,11 +271,11 @@ onAuthStateChanged(auth, async (user) => {
     showFriendFeedback("");
 
     const friendsAvatarRow = document.getElementById("friendsAvatarRow");
-    const selectedFriendCard = document.getElementById("selectedFriendCard");
     const sfName = document.getElementById("sfName");
     const sfTimeToday = document.getElementById("sfTimeToday");
     const sfStatusQuote = document.getElementById("sfStatusQuote");
     const unfriendBtn = document.getElementById("unfriendBtn");
+    const closeSelectedFriendCardBtn = document.getElementById("closeSelectedFriendCardBtn");
 
     const friendProfileSlide = document.getElementById("friendProfileSlide");
     const closeFriendProfileBtn = document.getElementById("closeFriendProfileBtn");
@@ -308,7 +315,7 @@ onAuthStateChanged(auth, async (user) => {
     // Clicking anywhere on the mini card (except Unfriend) projects Full Profile
     if (selectedFriendCard) {
         selectedFriendCard.onclick = (e) => {
-            if (e.target.closest("#unfriendBtn") || !activeFriendData) return;
+            if (e.target.closest("#unfriendBtn, #closeSelectedFriendCardBtn") || !activeFriendData) return;
 
             fpAvatar.src = activeFriendData.photoURL || "caticon.jpg";
             fpName.textContent = activeFriendData.name || "Study Buddy";
@@ -337,6 +344,13 @@ onAuthStateChanged(auth, async (user) => {
 
             friendProfileSlide.hidden = false;
             carouselViewport.scrollTo({ left: 3 * carouselViewport.clientWidth, behavior: "smooth" });
+        };
+    }
+
+    if (closeSelectedFriendCardBtn) {
+        closeSelectedFriendCardBtn.onclick = (e) => {
+            e.stopPropagation();
+            selectedFriendCard.hidden = true;
         };
     }
 
