@@ -212,12 +212,30 @@ const friendCurrentPresence = document.getElementById("friendCurrentPresence");
 const addFriendForm = document.getElementById("addFriendForm");
 const friendEmailInput = document.getElementById("friendEmailInput");
 const friendFeedbackMsg = document.getElementById("friendFeedbackMsg");
+const createFriendInviteButton = document.getElementById("createFriendInviteButton");
+const friendInviteLinkOutput = document.getElementById("friendInviteLinkOutput");
+const friendInviteFeedback = document.getElementById("friendInviteFeedback");
 const incomingFriendRequestsSection = document.getElementById("incomingFriendRequestsSection");
 const incomingFriendRequestsList = document.getElementById("incomingFriendRequests");
 const outgoingFriendRequestsSection = document.getElementById("outgoingFriendRequestsSection");
 const outgoingFriendRequestsList = document.getElementById("outgoingFriendRequests");
 const bellDropdown = document.getElementById("notif-dropdown");
 const bellDot = document.getElementById("notif-dot");
+const defaultFriendsSignedOutMessage = friendsSignedOutMsg.textContent;
+let pendingFriendInvite = "";
+
+const friendInviteEmail = new URLSearchParams(window.location.search).get("friendInvite");
+if (friendInviteEmail) {
+    const email = friendInviteEmail.trim().toLowerCase();
+    const emailInput = document.createElement("input");
+    emailInput.type = "email";
+    emailInput.value = email;
+    if (email.length <= 254 && emailInput.checkValidity()) {
+        pendingFriendInvite = email;
+        friendEmailInput.value = email;
+        friendsSignedOutMsg.textContent = `${email} invited you to study together. Sign in, then send them a friend request.`;
+    }
+}
 
 document.addEventListener("click", (event) => {
     if (selectedFriendCard.hidden) return;
@@ -285,6 +303,49 @@ friendStatusForm.addEventListener("submit", async (event) => {
         console.error("Could not save your status:", error);
         friendStatusFeedback.textContent = `Could not save your status: ${error.message}`;
         friendStatusFeedback.classList.add("is-error");
+    }
+});
+
+createFriendInviteButton.addEventListener("click", async () => {
+    const user = window.currentUser;
+    if (!user?.email) {
+        friendInviteLinkOutput.hidden = true;
+        friendInviteFeedback.textContent = "Sign in with Google to create a friend invite link.";
+        return;
+    }
+    if (!userProfileReady) {
+        friendInviteLinkOutput.hidden = true;
+        friendInviteFeedback.textContent = "Your account is still setting up. Try again in a moment.";
+        return;
+    }
+    if (window.location.protocol !== "https:") {
+        friendInviteLinkOutput.hidden = true;
+        friendInviteFeedback.textContent = "Open the deployed HTTPS site to create a link that friends can use.";
+        return;
+    }
+
+    const inviteUrl = new URL(window.location.href);
+    inviteUrl.search = "";
+    inviteUrl.hash = "";
+    inviteUrl.searchParams.set("friendInvite", user.email.toLowerCase());
+    friendInviteLinkOutput.value = inviteUrl.href;
+    friendInviteLinkOutput.hidden = false;
+
+    if (!navigator.clipboard?.writeText) {
+        friendInviteFeedback.textContent = "Link created. Select and copy it from the field above.";
+        friendInviteLinkOutput.focus();
+        friendInviteLinkOutput.select();
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(inviteUrl.href);
+        friendInviteFeedback.textContent = "Invite link copied. Share it with your friend.";
+    } catch (error) {
+        console.error("Could not copy the friend invite link:", error);
+        friendInviteFeedback.textContent = `Link created, but could not copy it automatically: ${error.message}`;
+        friendInviteLinkOutput.focus();
+        friendInviteLinkOutput.select();
     }
 });
 
@@ -511,6 +572,12 @@ onAuthStateChanged(auth, async (user) => {
         }
         if (auth.currentUser?.uid !== user.uid) return;
         userProfileReady = true;
+        if (pendingFriendInvite) {
+            friendEmailInput.value = pendingFriendInvite;
+            showFriendFeedback(pendingFriendInvite === user.email.toLowerCase()
+                ? "This invite link points to your own account."
+                : "Invite loaded. Click + Add to send a friend request.");
+        }
         unsubOwnProfile = onSnapshot(doc(db, "users", user.uid), (snapshot) => {
             if (auth.currentUser?.uid !== user.uid || !snapshot.exists()) return;
             const profileData = snapshot.data();
@@ -710,6 +777,9 @@ userProfilePill.hidden = true;
 userAvatar.src = "";
 userName.textContent = "";
 friendsSignedOutMsg.hidden = false;
+friendsSignedOutMsg.textContent = pendingFriendInvite
+    ? `${pendingFriendInvite} invited you to study together. Sign in, then send them a friend request.`
+    : defaultFriendsSignedOutMessage;
 friendsInteractiveArea.hidden = true;
 if (selectedFriendCard) selectedFriendCard.hidden = true;
 if (friendProfileSlide) friendProfileSlide.hidden = true;
@@ -882,6 +952,12 @@ addFriendForm.addEventListener("submit", async (event) => {
         });
         friendEmailInput.value = "";
         showFriendFeedback(`Friend request sent to ${recipientEmail}.`);
+        if (pendingFriendInvite === recipientEmail) {
+            pendingFriendInvite = "";
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.delete("friendInvite");
+            window.history.replaceState(null, "", `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
+        }
     } catch (error) {
         console.error("Failed to send friend request:", error);
         showFriendFeedback(`Could not send friend request: ${error.message}`, true);

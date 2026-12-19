@@ -949,6 +949,47 @@ input[type="range"] {
     padding: 0 4px;
 }
 
+.inviteFooter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.55rem;
+    flex: 0 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 0.45rem;
+    padding: 0.45rem 4px 0;
+    border-top: 1px solid rgba(91, 44, 131, 0.2);
+}
+
+.inviteFooter button {
+    flex: 0 0 auto;
+}
+
+.inviteFooter input {
+    flex: 1 1 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid rgba(91, 44, 131, 0.35);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.9);
+    color: #5b2c83;
+    font: inherit;
+    font-size: 0.7rem;
+}
+
+#friendInviteLinkOutput[hidden] {
+    display: none;
+}
+
+.inviteFooter p {
+    flex: 1 1 140px;
+    margin: 0;
+    font-size: 0.68rem;
+}
+
 /* --- COURSE & GRADE TRACKER --- */
 .gradeSlide {
     text-align: left;
