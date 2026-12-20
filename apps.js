@@ -2196,6 +2196,9 @@ function getTimelapseSaveError(stage, error) {
         const status = error?.status || error?.status_ || 0;
         const serverResponse = error?.serverResponse || error?.customData?.serverResponse;
         console.error('Firebase Storage returned storage/unknown during timelapse save:', error);
+        if (status === 404) {
+            return `Firebase Storage returned HTTP 404 for the configured bucket (${firebaseConfig.storageBucket}). Check Firebase Console > Storage > Files and set storageBucket to the exact bucket name shown there.`;
+        }
         const diagnostic = serverResponse
             ? `Firebase server response: ${serverResponse}`
             : 'No server response was exposed; inspect the failed Firebase request in the browser Network panel.';
