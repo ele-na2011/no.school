@@ -27,7 +27,7 @@ import {
   getBlob,
   getStorage,
   ref as storageRef,
-  uploadBytes
+  uploadBytesResumable
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
 // Paste your Firebase config from Project Settings here:
@@ -2189,7 +2189,28 @@ async function deleteClipFromDB(id) {
     });
 }
 
-async function saveTimelapseClip(clip) {
+function getTimelapseSaveError(stage, error) {
+    const code = error?.code || 'unknown';
+    const detail = error?.message || String(error);
+    if (code === 'storage/unknown') {
+        const status = error?.status || error?.status_ || 0;
+        const serverResponse = error?.serverResponse || error?.customData?.serverResponse;
+        console.error('Firebase Storage returned storage/unknown during timelapse save:', error);
+        const diagnostic = serverResponse
+            ? `Firebase server response: ${serverResponse}`
+            : 'No server response was exposed; inspect the failed Firebase request in the browser Network panel.';
+        return `${stage} failed (${code}${status ? `, HTTP ${status}` : ''}). ${diagnostic} ${detail}`;
+    }
+    if (code === 'storage/unauthorized') {
+        return `Firebase Storage rejected the video upload (${code}). Check that storage.rules is published to this Firebase project and allows the signed-in user to write to their own timelapse folder.`;
+    }
+    if (code === 'permission-denied' && stage === 'Firestore metadata save') {
+        return `Firestore rejected the timelapse details (${code}). Check that firestore.rules is published to this Firebase project and allows the signed-in user to write their own timelapse metadata.`;
+    }
+    return `${stage} failed (${code}): ${detail}`;
+}
+
+async function saveTimelapseClip(clip, onProgress) {
     const user = window.currentUser;
     if (!user) {
         await saveClipToDB(clip);
@@ -2203,9 +2224,24 @@ async function saveTimelapseClip(clip) {
     const path = `users/${user.uid}/timelapses/${clip.id}`;
     const fileRef = storageRef(storage, path);
     const contentType = clip.videoBlob.type || 'video/webm';
-    await uploadBytes(fileRef, clip.videoBlob, { contentType });
+    const uploadTask = uploadBytesResumable(fileRef, clip.videoBlob, { contentType });
+    try {
+        await new Promise((resolve, reject) => {
+            uploadTask.on('state_changed', (snapshot) => {
+                const percent = snapshot.totalBytes
+                    ? Math.floor((snapshot.bytesTransferred / snapshot.totalBytes) * 100)
+                    : 100;
+                const transferredMb = (snapshot.bytesTransferred / (1024 * 1024)).toFixed(1);
+                const totalMb = (snapshot.totalBytes / (1024 * 1024)).toFixed(1);
+                onProgress?.(`Uploading to Firebase Storage: ${percent}% (${transferredMb} of ${totalMb} MB)`);
+            }, reject, resolve);
+        });
+    } catch (error) {
+        throw new Error(getTimelapseSaveError('Firebase Storage upload', error));
+    }
 
     try {
+        onProgress?.('Saving timelapse details to Firestore...');
         await setDoc(doc(db, 'users', user.uid, 'timelapses', String(clip.id)), {
             id: clip.id,
             title: clip.title,
@@ -2220,7 +2256,7 @@ async function saveTimelapseClip(clip) {
         } catch (cleanupError) {
             console.error('Could not remove the incomplete timelapse upload:', cleanupError);
         }
-        throw error;
+        throw new Error(getTimelapseSaveError('Firestore metadata save', error));
     }
 }
 
@@ -2505,7 +2541,9 @@ async function startTimelapseRecording() {
 
             timelapseRecordingStatus.textContent = 'Saving recording...';
             try {
-                await saveTimelapseClip(newClip);
+                await saveTimelapseClip(newClip, (message) => {
+                    timelapseRecordingStatus.textContent = message;
+                });
                 await renderTimelapseCollection();
                 updateRecordingControls(false, false);
                 timelapseRecordingTitle.value = '';
@@ -2562,7 +2600,9 @@ uploadTimelapseForm.addEventListener('submit', async (e) => {
         ? 'Uploading timelapse to your Google account...'
         : 'Saving timelapse on this device...';
     try {
-        await saveTimelapseClip(newClip);
+        await saveTimelapseClip(newClip, (message) => {
+            timelapseUploadStatus.textContent = message;
+        });
         uploadTimelapseForm.reset();
         uploadTimelapseForm.hidden = true;
         timelapseUploadStatus.textContent = 'Timelapse saved.';
