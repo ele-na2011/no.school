@@ -2834,7 +2834,7 @@ async function refreshSpotifyAccessToken() {
     const tokenData = await requestSpotifyToken(new URLSearchParams({
         grant_type: "refresh_token",
         refresh_token: refreshToken,
-        client_id: clientId
+        client_id: clientID
     }));
     saveSpotifyTokenResponse(tokenData);
     return tokenData.access_token;
