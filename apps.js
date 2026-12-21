@@ -2817,9 +2817,46 @@ async function finishSpotifyAuthorization() {
         updateSpotifyConnectionUI();
     }
 
-    if (sessionStorage.getItem(spotifyAccessTokenStorageKey)) {
-        await refreshSpotifyPlayback();
+    // Finish sign-in, then sync Spotify automatically.
+finishSpotifyAuthorization();
+
+// Refresh song, album art, and available devices automatically.
+let spotifySyncTimer = null;
+let spotifySyncRunning = false;
+
+async function automaticSpotifySync() {
+    if (
+        document.hidden ||
+        spotifySyncRunning ||
+        !sessionStorage.getItem(spotifyAccessTokenStorageKey)
+    ) {
+        return;
     }
+
+    spotifySyncRunning = true;
+
+    try {
+        await refreshSpotifyPlayback();
+    } finally {
+        spotifySyncRunning = false;
+    }
+}
+
+// Initial sync
+automaticSpotifySync();
+
+// Update playback every 10 seconds
+spotifySyncTimer = setInterval(automaticSpotifySync, 10000);
+
+// Sync immediately when the user returns to the tab
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+        automaticSpotifySync();
+    }
+});
+
+// Sync when the user returns to the page
+window.addEventListener("focus", automaticSpotifySync);
 }
 
 async function refreshSpotifyAccessToken() {

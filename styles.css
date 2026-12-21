@@ -2731,3 +2731,17 @@ input[type="range"] {
         grid-row: 5;
     }
 }
+
+.openSpotifyBtn,
+.spotifyWebFallback {
+    color: #5b2c83;
+    font-family: inherit;
+    font-size: 0.68rem;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.openSpotifyBtn:hover,
+.spotifyWebFallback:hover {
+    text-decoration: underline;
+}
