@@ -2656,7 +2656,11 @@ let spotifyPlaybackState = null;
 
 function getSpotifyRedirectUri() {
     const isLocalhost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-    if (window.location.protocol !== "https:" && !isLocalhost) return "";
+
+    if (window.location.protocol !== "https:" && !isLocalhost) {
+        return "";
+    }
+
     return `${window.location.origin}${window.location.pathname}`;
 }
 
