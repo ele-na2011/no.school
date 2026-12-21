@@ -2795,13 +2795,13 @@ async function finishSpotifyAuthorization() {
 
         const verifier = sessionStorage.getItem(spotifyCodeVerifierStorageKey);
         const clientID = SPOTIFY_CLIENT_ID;
-        if (!verifier || !clientId || !code) throw new Error("Spotify sign-in could not be completed. Please connect again.");
+        if (!verifier || !clientID || !code) throw new Error("Spotify sign-in could not be completed. Please connect again.");
 
         const tokenData = await requestSpotifyToken(new URLSearchParams({
             grant_type: "authorization_code",
             code,
             redirect_uri: getSpotifyRedirectUri(),
-            client_id: clientId,
+            client_id: clientID,
             code_verifier: verifier
         }));
         saveSpotifyTokenResponse(tokenData);
@@ -2825,7 +2825,7 @@ async function finishSpotifyAuthorization() {
 async function refreshSpotifyAccessToken() {
     const refreshToken = sessionStorage.getItem(spotifyRefreshTokenStorageKey);
     const clientID = SPOTIFY_CLIENT_ID;
-    if (!refreshToken || !clientId) {
+    if (!refreshToken || !clientID) {
         clearSpotifySession();
         updateSpotifyConnectionUI();
         throw new Error("Spotify session expired. Connect again.");
@@ -3002,12 +3002,6 @@ if (!getSpotifyRedirectUri()) {
     );
 }
 
-    if (clientId !== getSpotifyClientId()) clearSpotifySession();
-    localStorage.setItem(spotifyClientIdStorageKey, clientId);
-    updateSpotifyConnectionUI();
-    setSpotifyStatus(getSpotifyRedirectUri()
-        ? "Client ID saved. Connect Spotify when you're ready."
-        : "Client ID saved. Use the deployed HTTPS site to connect Spotify.");
 
 spotifyConnectButton.addEventListener("click", beginSpotifyAuthorization);
 spotifyDisconnectButton.addEventListener("click", () => {
