@@ -2624,16 +2624,17 @@ window.addEventListener('pomodoro-auth-state', (event) => {
 renderTimelapseCollection();
 
 // --- SPOTIFY WEB API PLAYER ---
-const spotifyClientIdStorageKey = "spotifyClientId";
+const SPOTIFY_CLIENT_ID = "174e99e4a58d4be7b0f7adc439360e58";
+
 const spotifyAccessTokenStorageKey = "spotifyAccessToken";
 const spotifyRefreshTokenStorageKey = "spotifyRefreshToken";
 const spotifyTokenExpiryStorageKey = "spotifyTokenExpiresAt";
 const spotifyCodeVerifierStorageKey = "spotifyCodeVerifier";
 const spotifyAuthStateStorageKey = "spotifyAuthState";
-const spotifyAuthClientIdStorageKey = "spotifyAuthClientId";
-const spotifyScopes = "user-read-currently-playing user-read-playback-state user-modify-playback-state";
-const spotifyClientIdForm = document.getElementById("spotifyClientIdForm");
-const spotifyClientIdInput = document.getElementById("spotifyClientIdInput");
+
+const spotifyScopes =
+    "user-read-currently-playing user-read-playback-state user-modify-playback-state";
+
 const spotifyRedirectUriText = document.getElementById("spotifyRedirectUri");
 const spotifyConnectButton = document.getElementById("spotifyConnectButton");
 const spotifyDisconnectButton = document.getElementById("spotifyDisconnectButton");
@@ -2650,6 +2651,7 @@ const spotifyRefreshButton = document.getElementById("spotifyRefreshButton");
 const spotifySearchForm = document.getElementById("spotifySearchForm");
 const spotifySearchInput = document.getElementById("spotifySearchInput");
 const spotifySearchResults = document.getElementById("spotifySearchResults");
+
 let spotifyPlaybackState = null;
 
 function getSpotifyRedirectUri() {
@@ -2664,7 +2666,7 @@ function setSpotifyStatus(message, isError = false) {
 }
 
 function getSpotifyClientId() {
-    return localStorage.getItem(spotifyClientIdStorageKey) || "";
+    return SPOTIFY_CLIENT_ID;
 }
 
 function clearSpotifySession() {
@@ -2674,7 +2676,6 @@ function clearSpotifySession() {
         spotifyTokenExpiryStorageKey,
         spotifyCodeVerifierStorageKey,
         spotifyAuthStateStorageKey,
-        spotifyAuthClientIdStorageKey
     ].forEach((key) => sessionStorage.removeItem(key));
     spotifyPlaybackState = null;
 }
@@ -2684,10 +2685,11 @@ function updateSpotifyConnectionUI() {
         sessionStorage.getItem(spotifyAccessTokenStorageKey) ||
         sessionStorage.getItem(spotifyRefreshTokenStorageKey)
     );
+
     spotifyPlayerContent.hidden = !connected;
     spotifyConnectButton.hidden = connected;
     spotifyDisconnectButton.hidden = !connected;
-    spotifyConnectButton.disabled = !getSpotifyClientId() || !getSpotifyRedirectUri();
+    spotifyConnectButton.disabled = !getSpotifyRedirectUri();
 }
 
 function encodeSpotifyBytes(bytes) {
@@ -2709,28 +2711,31 @@ function cleanSpotifyCallbackParams() {
 }
 
 async function beginSpotifyAuthorization() {
-    const clientId = getSpotifyClientId();
+    const clientId = SPOTIFY_CLIENT_ID;
     const redirectUri = getSpotifyRedirectUri();
-    if (!clientId) {
-        setSpotifyStatus("Save your Spotify Client ID first.", true);
-        spotifyClientIdInput.focus();
-        return;
-    }
-    if (!redirectUri || (!window.isSecureContext && !["localhost", "127.0.0.1"].includes(window.location.hostname))) {
-        setSpotifyStatus("Spotify sign-in needs the deployed HTTPS site (or localhost).", true);
+
+    if (!redirectUri || (!window.isSecureContext &&
+        !["localhost", "127.0.0.1"].includes(window.location.hostname))) {
+        setSpotifyStatus("Spotify sign-in needs the deployed HTTPS site.", true);
         return;
     }
 
     try {
         const verifier = createSpotifyRandomString(64);
         const state = createSpotifyRandomString(32);
-        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+
+        const digest = await crypto.subtle.digest(
+            "SHA-256",
+            new TextEncoder().encode(verifier)
+        );
+
         const challenge = encodeSpotifyBytes(new Uint8Array(digest));
+
         sessionStorage.setItem(spotifyCodeVerifierStorageKey, verifier);
         sessionStorage.setItem(spotifyAuthStateStorageKey, state);
-        sessionStorage.setItem(spotifyAuthClientIdStorageKey, clientId);
 
         const authorizeUrl = new URL("https://accounts.spotify.com/authorize");
+
         authorizeUrl.searchParams.set("client_id", clientId);
         authorizeUrl.searchParams.set("response_type", "code");
         authorizeUrl.searchParams.set("redirect_uri", redirectUri);
@@ -2738,7 +2743,9 @@ async function beginSpotifyAuthorization() {
         authorizeUrl.searchParams.set("scope", spotifyScopes);
         authorizeUrl.searchParams.set("code_challenge_method", "S256");
         authorizeUrl.searchParams.set("code_challenge", challenge);
+
         window.location.assign(authorizeUrl);
+
     } catch (error) {
         setSpotifyStatus(`Could not start Spotify sign-in: ${error.message}`, true);
     }
@@ -2787,7 +2794,7 @@ async function finishSpotifyAuthorization() {
         }
 
         const verifier = sessionStorage.getItem(spotifyCodeVerifierStorageKey);
-        const clientId = sessionStorage.getItem(spotifyAuthClientIdStorageKey) || getSpotifyClientId();
+        const clientID = SPOTIFY_CLIENT_ID;
         if (!verifier || !clientId || !code) throw new Error("Spotify sign-in could not be completed. Please connect again.");
 
         const tokenData = await requestSpotifyToken(new URLSearchParams({
@@ -2817,7 +2824,7 @@ async function finishSpotifyAuthorization() {
 
 async function refreshSpotifyAccessToken() {
     const refreshToken = sessionStorage.getItem(spotifyRefreshTokenStorageKey);
-    const clientId = sessionStorage.getItem(spotifyAuthClientIdStorageKey) || getSpotifyClientId();
+    const clientID = SPOTIFY_CLIENT_ID;
     if (!refreshToken || !clientId) {
         clearSpotifySession();
         updateSpotifyConnectionUI();
@@ -2984,20 +2991,16 @@ function renderSpotifySearchResults(tracks) {
     });
 }
 
-spotifyClientIdInput.value = getSpotifyClientId();
-spotifyRedirectUriText.textContent = getSpotifyRedirectUri() || "Open the deployed HTTPS site to get this URI.";
-updateSpotifyConnectionUI();
-if (!getSpotifyRedirectUri()) {
-    setSpotifyStatus("Use the deployed HTTPS site to connect Spotify. Playback requires Spotify Premium and an available Spotify device.");
-}
+spotifyRedirectUriText.textContent =
+    getSpotifyRedirectUri() || "Open the deployed HTTPS site to get this URI.";
 
-spotifyClientIdForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const clientId = spotifyClientIdInput.value.trim();
-    if (!clientId) {
-        setSpotifyStatus("Enter a Spotify Client ID.", true);
-        return;
-    }
+updateSpotifyConnectionUI();
+
+if (!getSpotifyRedirectUri()) {
+    setSpotifyStatus(
+        "Use the deployed HTTPS site to connect Spotify. Playback requires Spotify Premium and an available Spotify device."
+    );
+}
 
     if (clientId !== getSpotifyClientId()) clearSpotifySession();
     localStorage.setItem(spotifyClientIdStorageKey, clientId);
@@ -3005,7 +3008,6 @@ spotifyClientIdForm.addEventListener("submit", (event) => {
     setSpotifyStatus(getSpotifyRedirectUri()
         ? "Client ID saved. Connect Spotify when you're ready."
         : "Client ID saved. Use the deployed HTTPS site to connect Spotify.");
-});
 
 spotifyConnectButton.addEventListener("click", beginSpotifyAuthorization);
 spotifyDisconnectButton.addEventListener("click", () => {

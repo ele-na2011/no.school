@@ -164,6 +164,58 @@
                     <input id="friendInviteLinkOutput" type="text" readonly hidden aria-label="Friend invite link">
                     <p id="friendInviteFeedback" role="status" aria-live="polite"></p>
                 </div>
+
+                <div class = "spotifyCard">
+                    <div class="spotifyHeader">
+                        <h3>Study soundtrack</h3>
+                        <span>SPOTIFY</span>
+                    </div>
+
+                    <p id="spotifyRedirectUri" class="spotifyRedirectUri"></p>
+
+                    <button id="spotifyConnectButton" class="miniPurpleBtn" type="button">
+                        Connect Spotify
+                    </button>
+
+                    <button id="spotifyDisconnectButton" class="miniPurpleBtn"
+                        type="button" hidden>
+                        Disconnect
+                    </button>
+
+                    <div id="spotifyPlayerContent" hidden>
+                        <div class="spotifyNowPlaying">
+                            <img id="spotifyNowPlayingArt" src="" alt="Album art">
+                        <div>
+                        <strong id="spotifyNowPlayingTitle">Nothing playing</strong>
+                        <p id="spotifyNowPlayingArtist">Connect Spotify to begin</p>
+                    </div>
+                </div>
+
+                <select id="spotifyDeviceSelect">
+                    <option value="">Choose playback device</option>
+                </select>
+
+                <div class="spotifyControls">
+                    <button id="spotifyPreviousButton" type="button">◀</button>
+                    <button id="spotifyPlayPauseButton" type="button">▶</button>
+                    <button id="spotifyNextButton" type="button">▶▶</button>
+                    <button id="spotifyRefreshButton" type="button">↻</button>
+                </div>
+
+                <form id="spotifySearchForm">
+                    <input id="spotifySearchInput"
+                        type="text"
+                        placeholder="Search songs...">
+                    <button type="submit" class="miniPurpleBtn">Search</button>
+                </form>
+
+                <div id="spotifySearchResults"></div>
+                </div>
+
+                <p id="spotifyStatus" role="status">
+                Connect your Spotify account to play music.
+                </p>
+                </div>
             </div> <!-- .clockHolder -->
 
             <div class="dashboardControls">
