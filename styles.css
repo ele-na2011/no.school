@@ -2284,269 +2284,113 @@ input[type="range"] {
 
 
 
-/* --- COMPACT SPOTIFY PLAYER V2 --- */
+
+/* ===== SPOTIFY HEADER + DEVICE ON SAME ROW ===== */
 
 .spotifyCard {
-    width: 100%;
-    box-sizing: border-box;
-    height: auto;
-    max-height: none;
-    min-height: 0;
-    overflow: visible;
-    padding: 9px 12px;
-    margin-top: 8px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.72);
-    border: 1px solid rgba(91, 44, 131, 0.35);
-    box-shadow: 3px 3px 0 #2b2a2a;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.spotifyHeader {
-    display: flex;
-    justify-content: space-between;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
-    margin: 0;
+    column-gap: 10px;
 }
 
-.spotifyHeader h3 {
-    margin: 0;
-    font-size: 0.9rem;
-}
-
-.spotifyHeader span {
-    font-size: 0.65rem;
-    font-weight: bold;
-}
-
-.spotifyRedirectUri {
-    display: none;
-}
-
-/* Small Disconnect / Connect buttons */
-.spotifyCard > #spotifyConnectButton,
-.spotifyCard > #spotifyDisconnectButton {
-    width: fit-content !important;
-    min-height: 27px;
-    align-self: flex-start;
-    padding: 3px 12px;
-    margin: 0;
-    font-size: 0.7rem;
-}
-
-/* Player layout */
+/* Flatten player content into the card's grid */
 #spotifyPlayerContent {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 6px 10px;
-    min-width: 0;
+    display: contents;
 }
 
 #spotifyPlayerContent[hidden] {
     display: none;
 }
 
-/* Song information */
-.spotifyNowPlaying {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
+/* Heading */
+.spotifyHeader {
+    grid-column: 1;
+    grid-row: 1;
 }
 
-.spotifyNowPlaying img {
-    width: 42px !important;
-    height: 42px !important;
-    min-width: 42px;
-    max-width: 42px;
-    object-fit: cover;
-    border-radius: 5px;
-    flex-shrink: 0;
-}
-
-.spotifyNowPlaying strong {
-    display: block;
-    font-size: 0.78rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.spotifyNowPlaying p {
-    margin: 2px 0 0;
-    font-size: 0.68rem;
-}
-
-/* Device selector */
+/* Device dropdown beside heading */
 #spotifyDeviceSelect {
+    grid-column: 2;
+    grid-row: 1;
+    width: 165px;
+    max-width: 165px;
+    margin: 0;
+    padding: 6px 8px;
+    font-size: 0.67rem;
+}
+
+/* Disconnect button at far right */
+.spotifyCard > #spotifyDisconnectButton,
+.spotifyCard > #spotifyConnectButton {
+    grid-column: 3;
+    grid-row: 1;
+    min-width: 95px;
+    margin: 0;
+}
+
+/* Song info underneath */
+.spotifyNowPlaying {
     grid-column: 1;
     grid-row: 2;
-    width: 100%;
-    min-width: 0;
-    max-width: 190px;
-    justify-self: start;
-    align-self: center;
-    padding: 4px 6px;
-    font-size: 0.68rem;
 }
 
-/* Playback buttons beside device */
+/* Playback controls on the right */
 .spotifyControls {
-    grid-column: 2;
+    grid-column: 2 / 4;
     grid-row: 2;
-    display: flex;
-    align-items: center;
     justify-content: flex-end;
-    gap: 4px;
 }
 
-.spotifyControls button {
-    width: 34px;
-    height: 30px;
-    min-height: 30px;
-    padding: 2px;
-    margin: 0;
-    border: 1px solid #5b2c83;
-    border-radius: 5px;
-    background: #7b4db5;
-    color: white;
-    font-family: inherit;
-    font-size: 0.75rem;
-    font-weight: bold;
-    cursor: pointer;
-    box-shadow: 2px 2px 0 #2b2a2a;
-}
-
-.spotifyControls button:hover {
-    background: #5b2c83;
-    transform: translateY(-1px);
-}
-
-.spotifyControls button:active {
-    transform: translate(1px, 1px);
-    box-shadow: none;
-}
-
-/* Search */
+/* Search spans the full width */
 #spotifySearchForm {
     grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    margin: 0;
-}
-
-#spotifySearchInput {
-    flex: 1;
-    min-width: 0;
-    padding: 5px 8px;
-    font-size: 0.72rem;
-}
-
-#spotifySearchForm button {
-    width: auto;
-    min-height: 29px;
-    padding: 4px 12px;
-    font-size: 0.7rem;
+    grid-row: 3;
 }
 
 #spotifySearchResults {
     grid-column: 1 / -1;
-    max-height: 55px;
-    overflow-y: auto;
-}
-
-.spotifySearchResult img {
-    width: 28px;
-    height: 28px;
-    object-fit: cover;
+    grid-row: 4;
 }
 
 #spotifyStatus {
-    margin: 0;
-    font-size: 0.64rem;
-    text-align: center;
+    grid-column: 1 / -1;
+    grid-row: 5;
 }
 
-/* Small screens */
-@media (max-width: 480px) {
-    #spotifyPlayerContent {
-        grid-template-columns: 1fr;
+/* Smaller screens */
+@media (max-width: 600px) {
+    .spotifyCard {
+        grid-template-columns: minmax(0, 1fr) auto;
     }
 
-    #spotifyDeviceSelect,
-    .spotifyControls {
+    .spotifyHeader {
         grid-column: 1;
-        grid-row: auto;
+    }
+
+    #spotifyDeviceSelect {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: 100%;
+        max-width: none;
+    }
+
+    .spotifyCard > #spotifyDisconnectButton,
+    .spotifyCard > #spotifyConnectButton {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .spotifyNowPlaying {
+        grid-column: 1;
+        grid-row: 3;
     }
 
     .spotifyControls {
-        justify-content: center;
-    }
-}
-
-/* Main left column */
-.mainColumn {
-    display: flex;
-    flex-direction: column;
-    flex: 1.2 1 0;
-    min-width: 0;
-    min-height: 0;
-    height: 100%;
-    gap: 8px;
-}
-
-/* Pomodoro gets most of the space */
-.mainColumn .clockHolder {
-    flex: 4 1 0;
-    width: 100%;
-    min-height: 0;
-    height: auto;
-    margin: 0;
-}
-
-/* Spotify stays slim */
-.mainColumn .spotifyCard {
-    flex: 0 1 auto;
-    min-height: 0;
-    max-height: 20%;
-    overflow: auto;
-    margin: 0;
-}
-
-/* Right-side dashboard */
-.dashboardControls {
-    flex: 0.8 1 0;
-    min-height: 0;
-}
-
-/* Keep grades scrollable, not the Pomodoro timer */
-.gradeSlide {
-    overflow-y: auto;
-}
-
-.carouselSlide:first-child {
-    overflow-y: hidden;
-}
-
-/* Mobile layout */
-@media (max-width: 760px) {
-    .mainColumn {
-        height: auto;
-        flex: none;
+        grid-column: 2;
+        grid-row: 3;
     }
 
-    .mainColumn .clockHolder {
-        flex: none;
-        min-height: 480px;
-    }
-
-    .mainColumn .spotifyCard {
-        max-height: none;
+    #spotifySearchForm {
+        grid-row: 4;
     }
 }
