@@ -1021,7 +1021,7 @@ const settingsButton = document.getElementById("settingsButton");
 const statsButton = document.getElementById("statsButton");
 const customButton = document.getElementById("customButton");
 const backgroundButtons = document.querySelectorAll(".backgroundButton");
-
+const themeButtons = document.querySelectorAll(".themeButton");
 
 
 const soundAudios = {
@@ -1035,16 +1035,47 @@ const soundAudios = {
 
 const backgrounds = {
     space: "url(https://wallpapercave.com/wp/wp14437838.jpg)",
-    mountains: "url(https://images.wallpaperscraft.com/image/single/mountains_peaks_dusk_168351_3840x2400.jpg)",
+    mountains: "url(https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZZ_LcV-dj7hGDYk0jlYJwoLXTfd9sN-cghqX2X44dNtYU_b6J9DeNBJc&s=10)",
     lake: "url(https://4kwallpapers.com/images/wallpapers/sunset-lake-purple-pink-sky-scenery-8k-3840x2160-92.jpg)",
     cybercity: "url(https://plus.unsplash.com/premium_photo-1733259750830-4cc0bd8d3979?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8cHVycGxlJTIwY2l0eXxlbnwwfHwwfHx8MA%3D%3D)",
-    forest: "url(https://images.wallpapersden.com/image/download/purple-winter-forest_bGpmbGqUmZqaraWkpJRmbmdlrWZlbWU.jpg)",
-    "night city": "url(https://images8.alphacoders.com/138/thumb-1920-1389287.jpg)"
+    forest: "url(https://4kwallpapers.com/images/wallpapers/thick-forest-3840x2160-14776.jpg)",
+    "misty lake": "url(https://images7.alphacoders.com/734/thumb-1920-734014.jpg)",
+    aurora: "url(https://preview.redd.it/northern-lights-aurora-3840-x-2160-v0-3hftxkluni681.jpg?width=3840&format=pjpg&auto=webp&s=070a3db9ab280730e4cdc7823f91908e4d5d2ed7)"
 };
+
+const themeBackgrounds = {
+    "original-purple": ["space", "lake", "cybercity"],
+    "midnight-blue": ["mountains", "space"],
+    sage: ["forest", "aurora", "misty lake"]
+};
+
+const defaultBackgroundByTheme = {
+    "original-purple": "space",
+    "midnight-blue": "mountains",
+    sage: "forest"
+};
+
+function updateAvailableBackgrounds(themeName) {
+    const allowedBackgrounds =
+        themeBackgrounds[themeName] || themeBackgrounds["original-purple"];
+
+    backgroundButtons.forEach((button) => {
+        button.hidden = !allowedBackgrounds.includes(button.dataset.background);
+    });
+
+    // Switch to the theme's default if the current wallpaper isn't allowed.
+    if (!allowedBackgrounds.includes(preferences.background)) {
+        preferences.background =
+            defaultBackgroundByTheme[themeName] || "space";
+
+        applyBackgroundWithoutSaving(preferences.background);
+    }
+}
 
 const backgroundStorageKey = "pomodoroBackground";
 const PREFERENCES_STORAGE_KEY = "pomodoroPreferences";
 const defaultPreferences = {
+    theme: "original-purple",
     background: "space",
     focusDuration: 25,
     shortBreakDuration: 5,
@@ -1075,6 +1106,42 @@ const progressStorageKey = "pomodoroProgress";
 let progress = loadProgress();
 let isRunning = false;
 let timer = null;
+
+// COLOR THEMES
+
+const availableThemes = {
+    "original-purple": "Original Purple",
+    "midnight-blue": "Midnight Blue",
+    sage: "Sage"
+};
+
+function applyThemeWithoutSaving(themeName) {
+    updateAvailableBackgrounds(themeName);
+    const theme = availableThemes[themeName]
+        ? themeName
+        : "original-purple";
+
+    document.body.dataset.theme = theme;
+
+    themeButtons.forEach((button) => {
+        const active = button.dataset.theme === theme;
+
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+    });
+}
+
+function applyTheme(themeName) {
+    const theme = availableThemes[themeName]
+        ? themeName
+        : "original-purple";
+
+    preferences.theme = theme;
+
+    applyThemeWithoutSaving(theme);
+    updateAvailableBackgrounds(preferences.theme);
+    savePreferences();
+}
 
 function applyBackground(backgroundName) {
     const background = backgrounds[backgroundName] ? backgroundName : "space";
@@ -1153,6 +1220,7 @@ function applyPreferences(value) {
         next.volumes[sound] = Math.min(1, Math.max(0, Number(next.volumes[sound]) || 0));
     });
     next.background = backgrounds[next.background] ? next.background : "space";
+    next.theme = availableThemes[next.theme] ? next.theme: "original-purple";
     next.focusDuration = Math.min(120, Math.max(1, Number(next.focusDuration) || 25));
     next.shortBreakDuration = Math.min(30, Math.max(1, Number(next.shortBreakDuration) || 5));
     next.longBreakDuration = Math.min(60, Math.max(1, Number(next.longBreakDuration) || 15));
@@ -1169,6 +1237,7 @@ function applyPreferences(value) {
         soundAudios[volumeSlider.dataset.sound].volume = volume;
     });
     applyBackgroundWithoutSaving(next.background);
+    applyThemeWithoutSaving(next.theme);
     writeUserStoredJson(PREFERENCES_STORAGE_KEY, preferences);
     if (!isRunning) {
         totalSeconds = modes[currentMode].seconds;
@@ -1184,6 +1253,10 @@ function applyBackgroundWithoutSaving(backgroundName) {
         const isActive = backgroundButton.dataset.background === background;
         backgroundButton.classList.toggle("active", isActive);
         backgroundButton.setAttribute("aria-pressed", String(isActive));
+    });
+    themeButtons.forEach((themeButton) => {
+    themeButton.addEventListener("click", () => {
+        applyTheme(themeButton.dataset.theme);});
     });
 }
 
@@ -1419,6 +1492,7 @@ backgroundButtons.forEach((backgroundButton) => {
 });
 
 applyBackgroundWithoutSaving(preferences.background);
+applyThemeWithoutSaving(preferences.theme);
 
 soundButtons.forEach((soundButton) => {
     soundButton.addEventListener("click", async () => {

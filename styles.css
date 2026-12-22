@@ -31,7 +31,7 @@ button {
     background-color: rgba(255, 255, 255, 0.7);
     margin: 0 auto;
     padding: clamp(20px, 4vw, 40px);
-    color: #5b2c83;
+    color: var(--theme-text);
     max-width: none;
     min-width: 0;
     height: 100%;
@@ -40,7 +40,7 @@ button {
     overflow: hidden;
     border-radius: 10px;
     box-sizing: border-box;
-    border: 1px solid rgba(255, 255, 255, 0.5);
+    border: 1px solid var(--theme-border);
     box-shadow: 0 0 0 2px rgba(91, 44, 131, 0.35);
     box-shadow:
     1px 1px 0px #2b2a2a,
@@ -77,8 +77,8 @@ button {
 #resetButton,
 #bigButton {
     background: transparent;
-    color: #5b2c83;
-    border: 1px solid rgba(91, 44, 131, 0.35);
+    color: var(--theme-text);
+    border: 1px solid var(--theme-border);
     border-radius: 6px;
     padding: 0.55rem 0.8rem;
     font-size: 1rem;
@@ -148,7 +148,7 @@ button {
 .timerStatus,
 .sessionCount {
     margin: 0.5rem 0;
-    color: #5b2c83;
+    color: var(--theme-text);
     text-shadow: 1px 1px 0 rgba(43, 42, 42, 0.65);
 }
 
@@ -171,7 +171,7 @@ button {
 }
 
 #bigButton {
-    background-color: #7b4db5;
+    background-color: var(--theme-soft);
     border: none;
     color: white;
     border-radius: 8px;
@@ -210,7 +210,7 @@ button {
 
 .soundControls {
     position: relative;
-    color: #5b2c83;
+    color: var(--theme-text);
     font-weight: 600;
 }
 
@@ -409,6 +409,7 @@ button {
     line-height: 1;
 }
 
+
 /* Seamless Borderless Text Input */
 .todoList input.block-input {
     appearance: none;
@@ -424,8 +425,8 @@ button {
     margin: 0;
     font-family: "Pixelify Sans", sans-serif;
     font-size: 1.1rem;
-    color: #5b2c83;
-    caret-color: #7b4db5;
+    color: var(--theme-text);
+    caret-color: var(--theme-accent-strong);
 }
 
 .todoList input.block-input:focus {
@@ -435,13 +436,101 @@ button {
 }
 
 .todoList input.block-input::placeholder {
-    color: rgba(91, 44, 131, 0.45);
+    color: var(--theme-muted);
+    opacity: 0.7;
 }
 
 .todoList .block-row.completed input.block-input {
     text-decoration: line-through;
-    color: rgba(91, 44, 131, 0.45);
+    color: var(--theme-muted);
+    opacity: 0.7;
 }
+
+/* Heading State */
+.todoList .block-row.is-heading {
+    margin-top: 0.35rem;
+}
+
+.todoList .block-row.is-heading input.block-input {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--theme-text);
+}
+
+/* Eye Button */
+.todoList button.privacy-eye-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    background: none;
+    border: none;
+    box-shadow: none;
+    padding: 2px;
+    margin: 0;
+    color: var(--theme-text);
+    opacity: 0.65;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.todoList button.privacy-eye-btn:hover,
+.todoList .block-row.is-private button.privacy-eye-btn {
+    opacity: 1;
+    color: var(--theme-accent-strong);
+}
+
+.todoList .block-row.is-private input.block-input:not(:focus) {
+    filter: blur(3px);
+}
+
+.todoList .block-row.is-private:hover input.block-input {
+    filter: none;
+}
+
+/* Working-On-Task Pill Switch */
+.todoList .active-toggle {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    flex-shrink: 0;
+}
+
+.todoList .active-toggle input {
+    display: none;
+}
+
+.todoList .toggle-track {
+    width: 28px;
+    height: 15px;
+    background-color: var(--theme-soft);
+    border: 1px solid var(--theme-border);
+    border-radius: 999px;
+    position: relative;
+    transition: background-color 0.2s ease;
+}
+
+.todoList .toggle-thumb {
+    width: 11px;
+    height: 11px;
+    background-color: #ffffff;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.2s ease;
+}
+
+.todoList .active-toggle input:checked + .toggle-track {
+    background-color: var(--theme-accent-strong);
+}
+
+.todoList .active-toggle input:checked + .toggle-track .toggle-thumb {
+    transform: translateX(13px);
+}
+
 
 /* Heading State */
 .todoList .block-row.is-heading {
@@ -533,7 +622,7 @@ button {
     width: 1.6rem;
     height: 1.6rem;
     padding: 0;
-    color: #5b2c83;
+    color: var(--theme-text);
     background: rgba(255, 255, 255, 0.7);
     border: 1px solid rgba(91, 44, 131, 0.35);
     border-radius: 50%;
@@ -835,13 +924,12 @@ input[type="range"] {
 }
 
 .study-badge {
-    background: rgba(91, 44, 131, 0.14);
-    border: 1px solid rgba(91, 44, 131, 0.3);
+    border: 1px solid var(--theme-border);
     border-radius: 999px;
     padding: 0.2rem 0.55rem;
     font-size: 0.72rem;
     font-weight: 700;
-    color: #5b2c83;
+    color: var(--theme-text);
 }
 
 .notif-wrapper {
@@ -911,7 +999,7 @@ input[type="range"] {
 
 .carouselTab {
     background: rgba(255, 255, 255, 0.5);
-    color: #5b2c83;
+    color: var(--theme-text);
     border: 1px solid rgba(91, 44, 131, 0.35);
     border-radius: 999px;
     padding: 0.25rem 0.85rem;
@@ -923,7 +1011,7 @@ input[type="range"] {
 
 .carouselTab.active,
 .carouselTab:hover {
-    background: #5b2c83;
+    background: var(--theme-text);
     color: #fff;
 }
 
@@ -2400,7 +2488,7 @@ input[type="range"] {
 
 .spotifyHeader h3 {
     margin: 0;
-    color: #5b2c83;
+    color: var(--theme-text);
     font-family: inherit;
     font-size: 1.08rem;
     font-weight: 900;
@@ -2744,4 +2832,202 @@ input[type="range"] {
 .openSpotifyBtn:hover,
 .spotifyWebFallback:hover {
     text-decoration: underline;
+}
+
+
+/* =========================================
+   THEME SYSTEM
+   ========================================= */
+
+
+/* ORIGINAL PURPLE */
+body[data-theme="original-purple"] {
+    --theme-page: #21152F;
+    --theme-surface: rgba(255,255,255,0.78);
+    --theme-panel: rgba(255,255,255,0.94);
+    --theme-text: #5b2c83;
+    --theme-muted: rgba(91,44,131,0.68);
+    --theme-accent: #B88AFF;
+    --theme-accent-strong: #7b4db5;
+    --theme-border: rgba(255,255,255,0.55);
+    --theme-soft: rgba(184,138,255,0.18);
+    --theme-input: rgba(255,255,255,0.72);
+}
+
+/* MIDNIGHT BLUE */
+body[data-theme="midnight-blue"] {
+    --theme-page: #101A30;
+    --theme-surface: rgba(255,255,255,0.78);
+    --theme-panel: rgba(255,255,255,0.94);
+    --theme-text: #263D64;
+    --theme-muted: rgba(38,61,100,0.68);
+    --theme-accent: #79A9FF;
+    --theme-accent-strong: #477BCB;
+    --theme-border: rgba(255,255,255,0.55);
+    --theme-soft: rgba(121,169,255,0.18);
+    --theme-input: rgba(255,255,255,0.72);
+}
+
+/* SAGE */
+body[data-theme="sage"] {
+    --theme-page: #172820;
+    --theme-surface: rgba(255,255,255,0.78);
+    --theme-panel: rgba(255,255,255,0.94);
+    --theme-text: #315B43;
+    --theme-muted: rgba(49,91,67,0.68);
+    --theme-accent: #A6D4B2;
+    --theme-accent-strong: #6FAF86;
+    --theme-border: rgba(255,255,255,0.55);
+    --theme-soft: rgba(166,212,178,0.18);
+    --theme-input: rgba(255,255,255,0.72);
+}
+
+
+/* THEME SURFACES */
+body[data-theme] {
+    background-color: var(--theme-page);
+}
+
+body[data-theme] .clockHolder,
+body[data-theme] .dailyFact,
+body[data-theme] .todoList,
+body[data-theme] .statsPanel,
+body[data-theme] .spotifyCard,
+body[data-theme] .friendsCard,
+body[data-theme] .courseBlock,
+body[data-theme] .timelapseRecordingPanel,
+body[data-theme] .timelapseCard,
+body[data-theme] .friendsAuthBox,
+body[data-theme] .fpHero,
+body[data-theme] .fpStatBox,
+body[data-theme] .selectedFriendCard,
+body[data-theme] .friendProfileSlide,
+body[data-theme] .phoneLinkBox,
+body[data-theme] .pairingCode {
+    color: var(--theme-text);
+    background-color: var(--theme-surface);
+    border-color: var(--theme-border);
+}
+
+/* SETTINGS AND POPUP PANELS */
+body[data-theme] .settingsMenu,
+body[data-theme] .statsMenu,
+body[data-theme] .customMenu,
+body[data-theme] .soundMenu {
+    color: var(--theme-text);
+    background-color: var(--theme-panel);
+    border-color: var(--theme-border);
+}
+
+/* TEXT */
+body[data-theme] .timerStatus,
+body[data-theme] .sessionCount,
+body[data-theme] .dailyFactSource,
+body[data-theme] .spotifyHeader,
+body[data-theme] .spotifyNowPlaying {
+    color: var(--theme-text);
+}
+
+/* BUTTONS */
+body[data-theme] .modeButton,
+body[data-theme] #resetButton,
+body[data-theme] .backgroundButton,
+body[data-theme] .dashboardButton,
+body[data-theme] .sound-button,
+body[data-theme] .statusEditBtn,
+body[data-theme] .windowCloseButton,
+body[data-theme] .themeButton,
+body[data-theme] .miniPurpleBtn,
+body[data-theme] .spotifyCard button,
+body[data-theme] .friendsCard button {
+    color: var(--theme-text);
+    background-color: var(--theme-input);
+    border-color: var(--theme-border);
+}
+
+body[data-theme] .modeButton.active,
+body[data-theme] .backgroundButton.active,
+body[data-theme] .themeButton.active {
+    color: white;
+    background-color: var(--theme-accent-strong);
+    border-color: var(--theme-accent-strong);
+}
+
+/* ACCENTS */
+body[data-theme] #bigButton,
+body[data-theme] .progressBar {
+    background-color: var(--theme-accent-strong);
+    border-color: var(--theme-accent-strong);
+}
+
+body[data-theme] .progressTrack {
+    background-color: var(--theme-soft);
+}
+
+/* INPUTS */
+body[data-theme] input,
+body[data-theme] select,
+body[data-theme] textarea {
+    color: var(--theme-text);
+    background-color: var(--theme-input);
+    border-color: var(--theme-border);
+}
+
+body[data-theme] input::placeholder,
+body[data-theme] textarea::placeholder {
+    color: var(--theme-muted);
+}
+
+/* THEME PICKER */
+.themeChoices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.themeButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 9px;
+    border: 1px solid var(--theme-border);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.themeSwatch {
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    border: 1px solid rgba(127,127,127,0.35);
+    border-radius: 50%;
+}
+
+.themeButton[data-theme="original-purple"] .themeSwatch {
+    background: #B88AFF;
+}
+
+.themeButton[data-theme="lavender"] .themeSwatch {
+    background: #A58BD4;
+}
+
+.themeButton[data-theme="midnight-blue"] .themeSwatch {
+    background: #79A9FF;
+}
+
+.themeButton[data-theme="sage"] .themeSwatch {
+    background: #A6D4B2;
+}
+
+.settingsSectionLabel {
+    margin: 10px 0 5px;
+    font-weight: 700;
+    color: var(--theme-text);
+}
+
+.backgroundButton[hidden] {
+    display: none !important;
 }
