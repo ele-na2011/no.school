@@ -2288,75 +2288,12 @@ function getTimelapseSaveError(stage, error) {
 }
 
 async function saveTimelapseClip(clip, onProgress) {
-    const user = window.currentUser;
-    if (!user) {
-        await saveClipToDB(clip);
-        return;
-    }
-
-    if (cloudTimelapsesUid !== user.uid || !cloudTimelapsesReady) {
-        throw new Error('Your Google timelapse library is still loading. Please try again shortly.');
-    }
-
-    const path = `users/${user.uid}/timelapses/${clip.id}`;
-    const fileRef = storageRef(storage, path);
-    const contentType = clip.videoBlob.type || 'video/webm';
-    const uploadTask = uploadBytesResumable(fileRef, clip.videoBlob, { contentType });
-    try {
-        await new Promise((resolve, reject) => {
-            uploadTask.on('state_changed', (snapshot) => {
-                const percent = snapshot.totalBytes
-                    ? Math.floor((snapshot.bytesTransferred / snapshot.totalBytes) * 100)
-                    : 100;
-                const transferredMb = (snapshot.bytesTransferred / (1024 * 1024)).toFixed(1);
-                const totalMb = (snapshot.totalBytes / (1024 * 1024)).toFixed(1);
-                onProgress?.(`Uploading to Firebase Storage: ${percent}% (${transferredMb} of ${totalMb} MB)`);
-            }, reject, resolve);
-        });
-    } catch (error) {
-        throw new Error(getTimelapseSaveError('Firebase Storage upload', error));
-    }
-
-    try {
-        onProgress?.('Saving timelapse details to Firestore...');
-        await setDoc(doc(db, 'users', user.uid, 'timelapses', String(clip.id)), {
-            id: clip.id,
-            title: clip.title,
-            minutes: clip.minutes,
-            date: clip.date,
-            storagePath: path,
-            contentType
-        });
-    } catch (error) {
-        try {
-            await deleteObject(fileRef);
-        } catch (cleanupError) {
-            console.error('Could not remove the incomplete timelapse upload:', cleanupError);
-        }
-        throw new Error(getTimelapseSaveError('Firestore metadata save', error));
-    }
+    onProgress?.('Saving on this device...');
+    await saveClipToDB(clip);
 }
 
 async function deleteTimelapseClip(clip) {
-    const user = window.currentUser;
-    if (!user) {
-        await deleteClipFromDB(clip.id);
-        return;
-    }
-
-    if (!clip.storagePath) {
-        throw new Error('This timelapse is missing its cloud file reference.');
-    }
-
-    try {
-        await deleteObject(storageRef(storage, clip.storagePath));
-    } catch (error) {
-        if (error.code !== 'storage/object-not-found') throw error;
-    }
-    await deleteDoc(doc(db, 'users', user.uid, 'timelapses', String(clip.id)));
-    const cachedUrl = cloudTimelapseUrls.get(clip.storagePath);
-    if (cachedUrl) URL.revokeObjectURL(cachedUrl);
-    cloudTimelapseUrls.delete(clip.storagePath);
+    await deleteClipFromDB(clip.id);
 }
 
 async function migrateGuestTimelapses(user) {
@@ -2393,32 +2330,17 @@ function setActiveTimelapseUser(user) {
         unsubscribeTimelapses();
         unsubscribeTimelapses = null;
     }
+
     cloudTimelapses = [];
-    cloudTimelapsesUid = user?.uid || null;
+    cloudTimelapsesUid = null;
     cloudTimelapsesReady = false;
     timelapseMigrationUid = null;
+
     cloudTimelapseUrls.forEach((url) => URL.revokeObjectURL(url));
     cloudTimelapseUrls.clear();
+
     timelapseUploadStatus.textContent = '';
-
-    if (!user) {
-        renderTimelapseCollection();
-
-        return;
-    }
-
     renderTimelapseCollection();
-    unsubscribeTimelapses = onSnapshot(
-        collection(db, 'users', user.uid, 'timelapses'),
-        (snapshot) => {
-            if (window.currentUser?.uid !== user.uid || cloudTimelapsesUid !== user.uid) return;
-            cloudTimelapses = snapshot.docs.map((clipDoc) => ({ ...clipDoc.data(), id: clipDoc.id }));
-            cloudTimelapsesReady = true;
-            renderTimelapseCollection();
-            migrateGuestTimelapses(user);
-        },
-        (error) => reportUserDataError('Could not load timelapses from your Google account:', error)
-    );
 }
 
 function formatTotalLapsed(totalMins) {
@@ -2429,30 +2351,26 @@ function formatTotalLapsed(totalMins) {
 
 async function renderTimelapseCollection() {
     const generation = ++timelapseRenderGeneration;
-    const user = window.currentUser;
-    if (user && (cloudTimelapsesUid !== user.uid || !cloudTimelapsesReady)) {
-        timelapseGallery.innerHTML = '<div class="timelapseEmpty">Loading timelapses from your Google account...</div>';
-        return;
-    }
+    const clips = await getAllClips();
 
-    const clips = user ? [...cloudTimelapses] : await getAllClips();
     clips.sort((a, b) => Number(b.id) - Number(a.id));
 
     const totalMinutes = clips.reduce((sum, c) => sum + (Number(c.minutes) || 0), 0);
     totalLapsedDisplay.textContent = formatTotalLapsed(totalMinutes);
 
-    const clipsWithUrls = clips.map((clip) => (
-        user ? clip : { ...clip, videoUrl: URL.createObjectURL(clip.videoBlob) }
-    ));
+    const clipsWithUrls = clips.map((clip) => ({
+    ...clip,
+    videoUrl: URL.createObjectURL(clip.videoBlob)
+}));
 
-    if (generation !== timelapseRenderGeneration) {
-        clipsWithUrls.filter((clip) => !user && clip.videoUrl).forEach((clip) => URL.revokeObjectURL(clip.videoUrl));
-        return;
-    }
+if (generation !== timelapseRenderGeneration) {
+    clipsWithUrls.forEach((clip) => URL.revokeObjectURL(clip.videoUrl));
+    return;
+}
 
-    localTimelapseUrls.forEach((url) => URL.revokeObjectURL(url));
-    localTimelapseUrls = user ? [] : clipsWithUrls.map((clip) => clip.videoUrl).filter(Boolean);
-    timelapseGallery.replaceChildren();
+localTimelapseUrls.forEach((url) => URL.revokeObjectURL(url));
+localTimelapseUrls = clipsWithUrls.map((clip) => clip.videoUrl);
+timelapseGallery.replaceChildren();
 
     if (clipsWithUrls.length === 0) {
         timelapseGallery.innerHTML = `
@@ -2472,39 +2390,7 @@ async function renderTimelapseCollection() {
         video.loop = true;
         video.playsInline = true;
         video.preload = 'metadata';
-        if (user) {
-            const cachedUrl = cloudTimelapseUrls.get(clip.storagePath);
-            if (cachedUrl) {
-                video.src = cachedUrl;
-            } else {
-                const loadButton = document.createElement('button');
-                loadButton.type = 'button';
-                loadButton.className = 'miniPurpleBtn loadTimelapseBtn';
-                loadButton.textContent = 'Load video';
-                loadButton.addEventListener('click', async () => {
-                    loadButton.disabled = true;
-                    loadButton.textContent = 'Loading video...';
-                    try {
-                        const blob = await getBlob(storageRef(storage, clip.storagePath));
-                        const videoUrl = URL.createObjectURL(blob);
-                        if (window.currentUser?.uid !== user.uid) {
-                            URL.revokeObjectURL(videoUrl);
-                            return;
-                        }
-                        cloudTimelapseUrls.set(clip.storagePath, videoUrl);
-                        video.src = videoUrl;
-                        loadButton.hidden = true;
-                    } catch (error) {
-                        loadButton.disabled = false;
-                        loadButton.textContent = 'Retry loading video';
-                        timelapseUploadStatus.textContent = `Could not load the video: ${error.message}`;
-                    }
-                });
-                card.appendChild(loadButton);
-            }
-        } else if (clip.videoUrl) {
-            video.src = clip.videoUrl;
-        }
+        video.src = clip.videoUrl;
 
         const meta = document.createElement('div');
         meta.className = 'tlCardMeta';
@@ -2517,8 +2403,16 @@ async function renderTimelapseCollection() {
         deleteButton.className = 'deleteCourseBtn';
         deleteButton.title = 'Delete clip';
         deleteButton.textContent = '×';
-        meta.append(title, deleteButton);
+        const downloadButton = document.createElement('a');
+        downloadButton.className = 'miniPurpleBtn';
+        downloadButton.textContent = 'Download';
+        downloadButton.href = clip.videoUrl;
 
+        const extension = clip.videoBlob.type.includes('mp4') ? 'mp4' : 'webm';
+        const safeTitle = (clip.title || 'timelapse').replace(/[^\w-]+/g, '_');
+        downloadButton.download = `${safeTitle}.${extension}`;
+
+        meta.append(title, downloadButton, deleteButton);
         const stats = document.createElement('div');
         stats.className = 'tlCardStats';
         const duration = document.createElement('span');
@@ -2673,10 +2567,7 @@ uploadTimelapseForm.addEventListener('submit', async (e) => {
 
     const saveButton = uploadTimelapseForm.querySelector('button[type="submit"]');
     saveButton.disabled = true;
-    timelapseUploadStatus.textContent = window.currentUser
-        ? 'Uploading timelapse to your Google account...'
-        : 'Saving timelapse on this device...';
-    try {
+    timelapseUploadStatus.textContent = 'Saving timelapse on this device...'
         await saveTimelapseClip(newClip, (message) => {
             timelapseUploadStatus.textContent = message;
         });
