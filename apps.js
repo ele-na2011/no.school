@@ -1981,6 +1981,7 @@ function renderCourses() {
                         <th>${course.isSelfStudy ? 'Est. %' : 'Weight'}</th>
                         <th>Status</th>
                         <th>${course.isSelfStudy ? 'Target / Notes' : 'Grade / Due'}</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody></tbody>
@@ -2030,7 +2031,15 @@ function renderCourses() {
                     </button>
                 </td>
                 <td>${detailText}</td>
-            `;
+                <td>
+                    <button
+                        type="button"
+                        class="deleteCourseBtn deleteItemBtn"
+                        title="Delete assignment"
+                        aria-label="Delete ${item.title}">
+                        &times;
+                    </button>
+                </td>`;
 
             // Self-study cycles through pending, learned, and mastered; graded courses keep their existing toggle.
             tr.querySelector('.statusPill').addEventListener('click', () => {
@@ -2050,7 +2059,17 @@ function renderCourses() {
                 saveCourses();
                 renderCourses();
             });
+            
+            tr.querySelector('.deleteItemBtn').addEventListener('click', () => {
+            if (!confirm(`Delete "${item.title}"?`)) return;
 
+                course.items = course.items.filter(
+                (courseItem) => courseItem.id !== item.id
+            );
+
+                saveCourses();
+                renderCourses();
+            });
             tbody.appendChild(tr);
         });
 
@@ -2567,16 +2586,21 @@ uploadTimelapseForm.addEventListener('submit', async (e) => {
 
     const saveButton = uploadTimelapseForm.querySelector('button[type="submit"]');
     saveButton.disabled = true;
-    timelapseUploadStatus.textContent = 'Saving timelapse on this device...'
+    timelapseUploadStatus.textContent = 'Saving timelapse on this device...';
+
+    try {
         await saveTimelapseClip(newClip, (message) => {
             timelapseUploadStatus.textContent = message;
         });
+
         uploadTimelapseForm.reset();
         uploadTimelapseForm.hidden = true;
         timelapseUploadStatus.textContent = 'Timelapse saved.';
         await renderTimelapseCollection();
+
     } catch (error) {
         timelapseUploadStatus.textContent = `Could not save the timelapse: ${error.message}`;
+
     } finally {
         saveButton.disabled = false;
     }

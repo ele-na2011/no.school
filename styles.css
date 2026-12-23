@@ -3031,3 +3031,12 @@ body[data-theme] textarea::placeholder {
 .backgroundButton[hidden] {
     display: none !important;
 }
+
+.deleteItemBtn {
+    font-size: 1rem;
+    padding: 0 5px;
+}
+
+.deleteItemBtn:hover {
+    color: #dc2626;
+}
