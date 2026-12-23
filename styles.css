@@ -373,6 +373,27 @@ button {
     background-color: rgba(123, 77, 181, 0.16);
 }
 
+.todoList .task-highlight-select {
+    width: 22px;
+    min-width: 22px;
+    max-width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid rgba(91, 44, 131, 0.2);
+    border-radius: 6px;
+    background-color: rgba(255, 255, 255, 0.65);
+    color: var(--theme-text);
+    font-size: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.todoList .task-highlight-select option {
+    font-size: 0.85rem;
+    color: #333;
+    background-color: white;
+}
+
 /* Circular Checkbox (Locked dimensions so global button rules can't squash it) */
 .todoList button.checkbox {
     appearance: none;

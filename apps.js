@@ -1573,7 +1573,8 @@ function saveState(syncRemote = true) {
     isHeading: row.classList.contains('is-heading'),
     completed: row.classList.contains('completed'),
     isPrivate: row.classList.contains('is-private'),
-    isActive: Boolean(row.querySelector('.active-toggle input')?.checked)
+    isActive: Boolean(row.querySelector('.active-toggle input')?.checked),
+    highlight: row.dataset.highlight || '',
   }));
 
   const taskData = { date: lastSavedDate, totalSecondsToday, blocks };
@@ -1639,9 +1640,11 @@ notifBtn.addEventListener('click', () => {
   if (!notifDropdown.hidden) notifDot.hidden = true;
 });
 
-function createBlock({ text = '', isHeading = false, isPrivate = false, isActive = false, completed = false } = {}) {
+function createBlock({ text = '', isHeading = false, isPrivate = false, isActive = false, completed = false, highlight = '' } = {}) {
   const row = document.createElement('div');
   row.className = 'block-row';
+  row.dataset.highlight = highlight;
+  row.style.backgroundColor = highlight || '';
   if (isHeading) row.classList.add('is-heading');
   if (completed) row.classList.add('completed');
   if (isPrivate) row.classList.add('is-private');
@@ -1671,6 +1674,23 @@ function createBlock({ text = '', isHeading = false, isPrivate = false, isActive
   input.placeholder = isHeading ? 'Heading...' : "Today's to-do's...";
   input.addEventListener('input', saveState);
   row.appendChild(input);
+
+  colors.forEach((color) => {
+    const option = document.createElement('option');
+    option.value = color.value;
+    option.textContent = color.name;
+    highlightSelect.appendChild(option);
+  });
+
+  highlightSelect.value = highlight;
+
+  highlightSelect.addEventListener('change', () => {
+    row.dataset.highlight = highlightSelect.value;
+    row.style.backgroundColor = highlightSelect.value;
+    saveState();
+  });
+
+  row.appendChild(highlightSelect);
 
   if (!isHeading) {
     const eyeBtn = document.createElement('button');
