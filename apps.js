@@ -1675,22 +1675,38 @@ function createBlock({ text = '', isHeading = false, isPrivate = false, isActive
   input.addEventListener('input', saveState);
   row.appendChild(input);
 
-  colors.forEach((color) => {
-    const option = document.createElement('option');
-    option.value = color.value;
-    option.textContent = color.name;
-    highlightSelect.appendChild(option);
-  });
+  if (!isHeading) {
+    const highlightSelect = document.createElement('select');
+    highlightSelect.className = 'task-highlight-select';
+    highlightSelect.setAttribute('aria-label', 'Task highlight color');
 
-  highlightSelect.value = highlight;
+    const colors = [
+        { name: 'No color', value: '' },
+        { name: 'Pink', value: '#F8D7E3' },
+        { name: 'Peach', value: '#F9DFCC' },
+        { name: 'Yellow', value: '#F8EDB4' },
+        { name: 'Mint', value: '#D5EBDD' },
+        { name: 'Blue', value: '#D6E7F8' },
+        { name: 'Lilac', value: '#E8DDF7' }
+    ];
 
-  highlightSelect.addEventListener('change', () => {
-    row.dataset.highlight = highlightSelect.value;
-    row.style.backgroundColor = highlightSelect.value;
-    saveState();
-  });
+    colors.forEach((color) => {
+        const option = document.createElement('option');
+        option.value = color.value;
+        option.textContent = color.name;
+        highlightSelect.appendChild(option);
+    });
 
-  row.appendChild(highlightSelect);
+    highlightSelect.value = row.dataset.highlight || '';
+
+    highlightSelect.addEventListener('change', () => {
+        row.dataset.highlight = highlightSelect.value;
+        row.style.backgroundColor = highlightSelect.value;
+        saveState();
+    });
+
+    row.appendChild(highlightSelect);
+}
 
   if (!isHeading) {
     const eyeBtn = document.createElement('button');
